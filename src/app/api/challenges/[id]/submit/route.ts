@@ -32,6 +32,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
+  if (session.user.registrationStatus !== 'APPROVED') return NextResponse.json({ error: '가입 승인이 필요합니다.' }, { status: 403 });
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { id: true, username: true, email: true, role: true },

@@ -48,6 +48,7 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
     redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
   }
 
+  if (session.user.registrationStatus !== 'APPROVED') redirect('/registration-status');
   const challenges = await getChallenges(session.user.id);
 
   return (

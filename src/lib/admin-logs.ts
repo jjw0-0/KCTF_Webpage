@@ -28,7 +28,7 @@ export type SubmissionLogEntry = {
   id: string;
   submittedAt: string;
   username: string;
-  email: string;
+  email: string | null;
   challengeTitle: string;
   category: string;
   points: number;

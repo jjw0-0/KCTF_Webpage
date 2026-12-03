@@ -32,6 +32,7 @@ function clearInstanceCookie(response: NextResponse) {
 async function currentUser() {
   const session = await auth();
   if (!session?.user?.id) return null;
+  if (session.user.registrationStatus !== 'APPROVED') return null;
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { id: true, instancerId: true, username: true, email: true },

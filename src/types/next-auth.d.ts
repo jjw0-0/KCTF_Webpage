@@ -11,6 +11,7 @@ declare module 'next-auth' {
       id: string;
       role: 'ADMIN' | 'USER' | 'GHOST';
       username: string;
+      registrationStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
     } & DefaultSession['user'];
   }
 }
@@ -20,5 +21,6 @@ declare module 'next-auth/jwt' {
     id: string;
     role: 'ADMIN' | 'USER' | 'GHOST';
     username: string;
+    registrationStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
   }
 }

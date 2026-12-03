@@ -563,7 +563,7 @@ export default function AdminDashboard({
       if (!query) return true;
       return (
         entry.username.toLowerCase().includes(query) ||
-        entry.email.toLowerCase().includes(query) ||
+        (entry.email ?? '').toLowerCase().includes(query) ||
         entry.challengeTitle.toLowerCase().includes(query) ||
         entry.category.toLowerCase().includes(query) ||
         entry.flag.toLowerCase().includes(query)
