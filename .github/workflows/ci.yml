@@ -68,6 +68,12 @@ jobs:
       - run: npm run test:e2e
         env:
           PLAYWRIGHT_WEB_SERVER_COMMAND: HOSTNAME=127.0.0.1 PORT=3100 node .next/standalone/server.js
+      - run: npm run test:auth
+        env:
+          AUTH_TEST_PROVIDER: local
+      - run: npm run test:auth
+        env:
+          AUTH_TEST_PROVIDER: kgu
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
