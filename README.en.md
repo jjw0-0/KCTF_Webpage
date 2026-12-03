@@ -8,7 +8,7 @@ The CTF platform operated by **K.knock**, the information security club at Kyong
 
 ### Production
 
-Requires Docker Engine, Docker Compose, OpenSSL (with Docker permissions for the deploy user), and a domain pointing to the server. Open `80/tcp`, `443/tcp`, `443/udp` (for bundled Caddy) and the instance port range in [`config/instancer.env`](config/instancer.env) (`10021`–`10030/tcp`) in both host and cloud firewalls.
+Requires Docker Engine, Docker Compose, OpenSSL, and a domain pointing to the server. Open ports 80/443 and the instance port range configured in `config/instancer.env` in your firewall.
 
 ```bash
 git clone https://github.com/jjw0-0/KCTF_Webpage.git
@@ -58,4 +58,4 @@ Challenge cards use **PTS** and **SOLVERS**; detail views use **Author** and **I
 
 ## License
 
-**A license has not been selected.** `Copyright © 2026 K.knock`; reuse terms remain unspecified until maintainers choose a license and publish a `LICENSE` file.
+This project is licensed under the [MIT License](LICENSE). `Copyright © 2026 K.knock`

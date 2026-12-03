@@ -8,7 +8,7 @@
 
 ### 운영 서버
 
-Docker Engine, Docker Compose, OpenSSL(배포 계정에 Docker 실행 권한 필요)과 서버를 가리키는 도메인이 필요합니다. 호스트·클라우드 방화벽에서 `80/tcp`, `443/tcp`, `443/udp`(번들 Caddy 사용 시)와 [`config/instancer.env`](config/instancer.env)의 인스턴스 포트 범위(`10021`–`10030/tcp`)를 열어야 합니다.
+Docker Engine, Docker Compose, OpenSSL과 서버를 가리키는 도메인이 필요합니다. 방화벽에서 80/443 포트와 `config/instancer.env`에 설정한 인스턴스 포트 범위를 열어야 합니다.
 
 ```bash
 git clone https://github.com/jjw0-0/KCTF_Webpage.git
@@ -58,4 +58,4 @@ npm run dev
 
 ## 라이선스
 
-**라이선스는 아직 선택되지 않았습니다.** `Copyright © 2026 K.knock`이며, 재사용 조건은 유지관리자가 결정해 `LICENSE` 파일로 공개하기 전까지 명시되지 않습니다.
+이 프로젝트는 [MIT License](LICENSE)를 따릅니다. `Copyright © 2026 K.knock`
