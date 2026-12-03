@@ -6,12 +6,12 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import type { AuthProvider } from '@/lib/auth-provider';
 
-export default function LoginForm({ callbackUrl, provider = 'local', adminLogin = false }: { callbackUrl: string; provider?: AuthProvider; adminLogin?: boolean }) {
+export default function LoginForm({ callbackUrl, provider }: { callbackUrl: string; provider: AuthProvider }) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const schoolLogin = provider === 'kgu' && !adminLogin;
+  const schoolLogin = provider === 'kgu';
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,8 +70,7 @@ export default function LoginForm({ callbackUrl, provider = 'local', adminLogin 
           {isSubmitting ? '로그인 중…' : '로그인'}
         </button>
       </form>
-      {provider === 'local' ? <p className="auth-switch">계정이 없으신가요? <Link href="/register">회원가입</Link></p>
-        : <p className="auth-switch"><Link href={adminLogin ? '/login' : '/login?admin=1'}>{adminLogin ? '학교 계정으로 로그인' : '관리자 로그인'}</Link></p>}
+      {provider === 'local' && <p className="auth-switch">계정이 없으신가요? <Link href="/register">회원가입</Link></p>}
     </>
   );
 }

@@ -9,13 +9,11 @@ export interface AuthenticationAdapter {
 }
 
 export class LocalAuthenticationAdapter implements AuthenticationAdapter {
-  constructor(private adminOnly = false) {}
-
   async authenticate(credentials: Record<string, unknown>): Promise<Identity | null> {
     const parsed = z.object({ email: z.string().trim().toLowerCase().email().max(254), password: z.string().min(8).max(128) }).safeParse(credentials);
     if (!parsed.success) return null;
     const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-    if (!user?.passwordHash || (this.adminOnly && user.role !== 'ADMIN')) return null;
+    if (!user?.passwordHash) return null;
     if (!await bcrypt.compare(parsed.data.password, user.passwordHash)) return null;
     return { provider: 'local', userId: user.id };
   }

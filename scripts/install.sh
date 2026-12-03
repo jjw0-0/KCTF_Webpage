@@ -14,19 +14,16 @@ docker compose version >/dev/null 2>&1 || { printf 'Docker Compose is required.\
 command -v openssl >/dev/null 2>&1 || { printf 'OpenSSL is required.\n' >&2; exit 1; }
 
 env_file=.env.prod.local
-created=false
 if [ ! -e "$env_file" ]; then
   umask 077
   postgres_password=$(openssl rand -hex 24)
   nextauth_secret=$(openssl rand -hex 48)
   instancer_token=$(openssl rand -hex 32)
   dynamic_flag_secret=$(openssl rand -hex 32)
-  admin_password=$(openssl rand -hex 16)
-  admin_email=${ADMIN_EMAIL:-admin@$domain}
-  admin_username=${ADMIN_USERNAME:-admin}
 
   printf '%s\n' \
     "DOMAIN=$domain" \
+    'AUTH_PROVIDER=kgu' \
     'POSTGRES_USER=kctf' \
     "POSTGRES_PASSWORD=$postgres_password" \
     'POSTGRES_DB=kctf' \
@@ -40,11 +37,7 @@ if [ ! -e "$env_file" ]; then
     'INSTANCER_MAX_MEMORY_MB=1024' \
     'INSTANCER_MAX_CPU=2' \
     'INSTANCER_MAX_PIDS=256' \
-    'KCTF_HOST_PORT=3333' \
-    "ADMIN_EMAIL=$admin_email" \
-    "ADMIN_USERNAME=$admin_username" \
-    "ADMIN_INITIAL_PASSWORD=$admin_password" > "$env_file"
-  created=true
+    'KCTF_HOST_PORT=3333' > "$env_file"
 fi
 
 umask 022
@@ -58,7 +51,4 @@ docker compose --env-file "$env_file" -f docker-compose.prod.yml --profile bundl
 
 printf '\nKCTF is starting at https://%s\n' "$domain"
 printf 'Open the instance ports from config/instancer.env in the host firewall.\n'
-if [ "$created" = true ]; then
-  printf 'Initial admin: %s / %s\n' "$admin_email" "$admin_password"
-  printf 'Credentials and generated secrets are stored in %s with owner-only permissions.\n' "$env_file"
-fi
+printf 'Generated secrets are stored in %s with owner-only permissions.\n' "$env_file"

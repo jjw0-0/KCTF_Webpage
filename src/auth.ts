@@ -26,11 +26,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async authorize(rawCredentials, request) {
       const limit = consumeRateLimit(`login:${getRateLimitAddress(request.headers)}`, 10, 10 * 60_000);
       if (!limit.allowed) return null;
-      let user;
-      if (getAuthProvider() === 'kgu' && typeof rawCredentials.ticket === 'string') {
-        user = await consumeSchoolLoginTicket(rawCredentials.ticket);
+      let user = null;
+      if (getAuthProvider() === 'kgu') {
+        if (typeof rawCredentials.ticket === 'string') user = await consumeSchoolLoginTicket(rawCredentials.ticket);
       } else {
-        const adapter = new LocalAuthenticationAdapter(getAuthProvider() === 'kgu');
+        const adapter = new LocalAuthenticationAdapter();
         const identity = await adapter.authenticate(rawCredentials);
         user = identity?.provider === 'local'
           ? await prisma.user.findUnique({ where: { id: identity.userId }, include: { registration: true } })
@@ -59,6 +59,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           select: { role: true, username: true, registration: { select: { status: true } } } });
         token.role = current?.role ?? 'USER';
         token.username = current?.username ?? '';
+        token.name = current?.username ?? '';
         token.registrationStatus = current && isRegistrationApproved(current) ? 'APPROVED' : current?.registration?.status ?? 'REVOKED';
       }
       return token;
@@ -67,6 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.id = String(token.id);
       session.user.role = token.role === 'ADMIN' || token.role === 'GHOST' ? token.role : 'USER';
       session.user.username = String(token.username);
+      session.user.name = session.user.username;
       session.user.registrationStatus = token.registrationStatus === 'APPROVED' || token.registrationStatus === 'PENDING' || token.registrationStatus === 'REJECTED'
         ? token.registrationStatus : 'REVOKED';
       return session;

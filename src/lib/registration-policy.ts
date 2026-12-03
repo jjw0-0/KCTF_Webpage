@@ -38,7 +38,7 @@ export const registrationStatusCopy: Record<RegistrationStatus, string> = {
 
 export function isRegistrationApproved(user: { role: string; registration?: { status: RegistrationStatus } | null }) {
   // Accounts created before admission management retain their existing access.
-  return user.role === 'ADMIN' || !user.registration || user.registration.status === 'APPROVED';
+  return !user.registration || user.registration.status === 'APPROVED';
 }
 
 export function resolveNickname(value: string, realName?: string | null) {

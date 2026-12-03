@@ -15,7 +15,17 @@ async function signIn(api: APIRequestContext, credentials: Record<string, string
   return response.json();
 }
 async function admin(api: APIRequestContext) {
-  await signIn(api, { email: 'e2e-admin@example.test', password: 'e2e-password-123' });
+  if (provider === 'kgu') {
+    const login = await (await api.post('/api/kgu/login', { data: school('202600099') })).json();
+    const { ticket } = login.next === 'nickname'
+      ? await (await api.post('/api/kgu/complete', { data: { username: 'admission_admin' } })).json()
+      : login;
+    // Test fixture promotion only: account creation and authentication use the public KGU flow.
+    await db.user.update({ where: { studentId: '202600099' }, data: { role: 'ADMIN' } });
+    await signIn(api, { ticket });
+  } else {
+    await signIn(api, { email: 'e2e-admin@example.test', password: 'e2e-password-123' });
+  }
   expect((await (await api.get('/api/auth/session')).json()).user.role).toBe('ADMIN');
 }
 async function settings(api: APIRequestContext, values: object = {}) {
@@ -42,11 +52,11 @@ test('administrator can manage settings and manual student IDs; anonymous writes
   expect(await db.registeredStudent.count()).toBe(1);
   expect((await request.delete('/api/admin/registration', { data: { studentId: '202600001' } })).status()).toBe(200);
   expect(await db.registeredStudent.count()).toBe(0);
-  await signIn(page.context().request, { email: 'e2e-admin@example.test', password: 'e2e-password-123' });
+  await admin(page.context().request);
   await page.goto('/admin');
   await page.getByRole('button', { name: '가입 관리', exact: true }).click();
   await expect(page.getByRole('heading', { name: '가입 설정', exact: true })).toBeVisible();
-  await expect(page.getByText('조건에 맞는 가입 신청이 없습니다.')).toBeVisible();
+  if (provider === 'local') await expect(page.getByText('조건에 맞는 가입 신청이 없습니다.')).toBeVisible();
   await page.getByRole('button', { name: '가입 승인 방식', exact: true }).click();
   if (provider === 'kgu') {
     await page.getByRole('option', { name: '자동 — BARUN 참여승인 확인' }).click();
@@ -149,6 +159,28 @@ test.describe('KGU admission', () => {
     await expect(page.getByRole('heading', { name: '한글 닉네임', exact: true })).toBeVisible();
     await page.goto('/scoreboard');
     await expect(page.getByRole('region', { name: '참가자 순위' }).getByRole('link', { name: '한글 닉네임', exact: true })).toBeVisible();
+  });
+  test('KGU login has no administrator password bypass and role changes retain the same school login', async ({ page, request, playwright }) => {
+    await page.goto('/login?admin=1');
+    await expect(page.getByLabel('학번', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('이메일', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '관리자 로그인' })).toHaveCount(0);
+    expect((await signIn(request, { email: 'e2e-admin@example.test', password: 'e2e-password-123' })).url).toContain('CredentialsSignin');
+    expect(await (await request.get('/api/auth/session')).json()).toBeNull();
+    await admin(request);
+    const ordinary = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3101' });
+    try {
+      await ordinary.post('/api/kgu/login', { data: school() });
+      const { ticket } = await (await ordinary.post('/api/kgu/complete', { data: { username: '일반 사용자' } })).json();
+      await signIn(ordinary, { ticket });
+      expect((await (await ordinary.get('/api/auth/session')).json()).user.role).toBe('USER');
+      expect((await ordinary.get('/api/admin/registration')).status()).toBe(404);
+      const administrator = await db.user.findUniqueOrThrow({ where: { studentId: '202600099' } });
+      expect(administrator.passwordHash).toBeNull(); expect(administrator.email).toBeNull();
+      await db.registrationApplication.update({ where: { studentId: '202600099' }, data: { status: 'REVOKED' } });
+      expect((await request.get('/api/instances')).status()).toBe(403);
+      expect((await request.post('/api/kgu/login', { data: school('202600099') })).status()).toBe(403);
+    } finally { await ordinary.dispose(); }
   });
   test('automatic approval checks exact BARUN participation; manual IDs skip BARUN but still require identity', async ({ request, playwright }) => {
     await admin(request); await settings(request, { approval: 'AUTO', programId: 15269 });
