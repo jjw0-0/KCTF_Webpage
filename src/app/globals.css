@@ -782,7 +782,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .challenge-list-actions { align-self: stretch; }
   .challenge-list-actions button, .challenge-admin-table button { flex: 1; min-height: 44px; }
   .admin-log-tabs, .admin-log-filters { width: 100%; overflow-x: auto; }
-  .admin-log-tabs button, .admin-log-filters button { flex: 1 0 auto; justify-content: center; }
+  .admin-log-tabs button, .admin-log-filters button { flex: 1 0 auto; min-height: 44px; justify-content: center; }
+  .admin-log-search, .category-order button, .delete-category, .visibility-toggle, .participant-role .ui-select-trigger, .participant-delete { min-height: 44px; }
   .load-panel { grid-template-columns: 1fr; }
   .load-chart, .load-legend { grid-column: 1; }
 }
@@ -1299,18 +1300,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 @media (max-height: 520px) and (min-width: 681px) {
   .challenge-dialog-backdrop { padding: 4px; }
   .challenge-dialog { height: calc(100dvh - 8px); max-height: calc(100dvh - 8px); }
-  .dialog-header { min-height: 0; padding: 8px 24px 7px; }
-  .challenge-dialog h2 { overflow: hidden; font-size: 27px; text-overflow: ellipsis; white-space: nowrap; }
-  .dialog-meta { gap: 14px; margin-top: 7px; }
-  .dialog-close { width: 44px; height: 44px; }
-  .dialog-description-area { min-height: 44px; }
-  .dialog-body { padding: 6px 24px 8px; }
-  .dialog-scroll-hint { min-height: 24px; padding: 4px 16px 2px; font-size: 10px; }
-  .dialog-dock { gap: 4px; padding: 5px 24px; }
+  .dialog-header { min-height: 0; padding: 6px 24px 5px; }
+  .challenge-dialog h2 { overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
+  .dialog-meta { gap: 12px; margin-top: 3px; }
+  .dialog-close { width: 36px; height: 36px; }
+  .dialog-description-area { min-height: 36px; }
+  .dialog-body { padding: 4px 24px 6px; }
+  .dialog-scroll-hint { min-height: 20px; padding: 2px 16px; font-size: 10px; }
+  .dialog-dock { gap: 4px; padding: 4px 24px 6px; }
   .dialog-resources { gap: 4px; }
-  .challenge-file { min-height: 36px; padding-block: 4px; }
-  .instance-bar { padding: 6px 10px; gap: 4px; }
-  .instance-control { padding: 5px 10px; }
+  .challenge-file { min-height: 32px; padding-block: 3px; }
+  .instance-bar { padding: 4px 10px; gap: 3px; }
+  .instance-control { padding: 4px 10px; }
   .instance-head { padding-bottom: 2px; }
   .instance-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
   .instance-empty { min-height: 44px; padding-block: 0; }

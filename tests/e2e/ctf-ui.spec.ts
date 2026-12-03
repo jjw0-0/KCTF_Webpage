@@ -138,7 +138,7 @@ test('compact mobile instance dialogs keep resources and flag actions inside the
   await expect(page.getByLabel('플래그 제출')).toBeInViewport();
 });
 
-test('mobile challenge cards stay angled and overlapping without clipping', async ({ page }) => {
+test('mobile challenge cards stack cleanly without overlap or clipping', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
   await page.getByRole('group', { name: '카테고리 필터' }).getByRole('button', { name: 'WEB', exact: true }).click();
@@ -168,21 +168,13 @@ test('mobile challenge cards stay angled and overlapping without clipping', asyn
       };
     }));
 
-    expect(layout[0].bottom - layout[1].top).toBeGreaterThan(10);
-    expect(layout[0].bottom - layout[1].top).toBeLessThan(32);
-    expect(layout[0].angle * layout[1].angle).toBeLessThan(0);
+    expect(layout[1].top).toBeGreaterThanOrEqual(layout[0].bottom);
+    expect(Math.abs(layout[0].angle)).toBeLessThan(0.001);
+    expect(Math.abs(layout[1].angle)).toBeLessThan(0.001);
     expect(layout.every((card) => card.left >= 0 && card.right <= viewport.width)).toBe(true);
     expect(layout.every((card) => card.centerHitsButton)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
   }
-
-  const secondCard = cards.nth(1).getByRole('button');
-  await secondCard.focus();
-  await expect(secondCard).toHaveClass(/is-hovered/);
-  await expect.poll(async () => Math.abs(await secondCard.locator('.stacked-card-surface').evaluate((surface) => {
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(surface).transform);
-    return Math.atan2(matrix.b, matrix.a);
-  }))).toBeLessThan(0.001);
 });
 
 test('short dialogs keep long descriptions, active Instance actions, and long errors contained', async ({ page }) => {
