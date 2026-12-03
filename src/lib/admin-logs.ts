@@ -61,7 +61,7 @@ export type InstanceLogEntry = {
   params?: Record<string, unknown>;
 };
 
-const MAX_BUFFER_LOGS = 400;
+const MAX_BUFFER_LOGS = 2000;
 
 type GlobalLogState = {
   __kctfServerLogs?: ServerLogEntry[];
@@ -312,7 +312,7 @@ async function loadPersistedAuditLogs(): Promise<ServerLogEntry[]> {
       FROM "audit_logs"
       WHERE "source" != 'SYSTEM'
       ORDER BY "timestamp" DESC
-      LIMIT 300`,
+      LIMIT 2000`,
     );
     return rows.map((row) => {
       let parsedParams: Record<string, unknown> | undefined;
@@ -364,7 +364,7 @@ async function loadProxyAccessLogs(auditLogs: ServerLogEntry[]): Promise<ServerL
   try {
     const raw = await readFile(/* turbopackIgnore: true */ process.env.KCTF_ACCESS_LOG_PATH || '/var/log/kctf/access.jsonl', 'utf8');
     const expectedHost = process.env.NEXTAUTH_URL ? new URL(process.env.NEXTAUTH_URL).host : '';
-    const rows = raw.trim().split('\n').slice(-500).flatMap((line) => {
+    const rows = raw.trim().split('\n').slice(-2000).flatMap((line) => {
       try { return [JSON.parse(line) as CaddyAccessLog]; } catch { return []; }
     }).filter((row) => !expectedHost || row.request?.host === expectedHost);
     return rows.map((row, index) => {
@@ -430,7 +430,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
         },
       },
       orderBy: { submittedAt: 'desc' },
-      take: 200,
+      take: 1000,
     }),
     prisma.challengeInstance.findMany({
       select: {
@@ -446,7 +446,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
         user: { select: { username: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 500,
     }),
     prisma.challenge.findMany({
       where: { ctfId: ACTIVE_CTF_ID },
@@ -565,7 +565,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
 
   const serverLogs = Array.from(combinedMap.values())
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, 300);
+    .slice(0, 2000);
 
   const ownerKeys = [...new Set(remoteInstanceLogs.map((log) => log.ownerId))];
   const [logUsers, logTeams] = await Promise.all([

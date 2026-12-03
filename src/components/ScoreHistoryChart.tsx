@@ -5,21 +5,21 @@ import type { LeaderboardEntry, ScoreHistoryEvent } from '@/lib/challenges';
 
 const COLORS = [
   '#4de0a7',
-  '#58c4f6',
+  '#38bdf8',
   '#f5c451',
   '#c084fc',
   '#fb7185',
   '#a3e635',
-  '#38bdf8',
   '#fb923c',
+  '#2dd4bf',
   '#e879f9',
   '#94a3b8',
 ];
 
-const CHART_LEFT = 62;
-const CHART_RIGHT = 964;
-const CHART_TOP = 34;
-const CHART_BOTTOM = 296;
+const CHART_LEFT = 56;
+const CHART_RIGHT = 976;
+const CHART_TOP = 24;
+const CHART_BOTTOM = 284;
 const CHART_WIDTH = CHART_RIGHT - CHART_LEFT;
 const CHART_HEIGHT = CHART_BOTTOM - CHART_TOP;
 
@@ -28,10 +28,22 @@ type PlotNode = {
   y: number;
 };
 
-function buildStepPath(points: PlotNode[]) {
-  let path = `M ${CHART_LEFT} ${CHART_BOTTOM}`;
-  for (const point of points) path += ` H ${point.x.toFixed(1)} V ${point.y.toFixed(1)}`;
-  return `${path} H ${CHART_RIGHT}`;
+/**
+ * Clean CTFd / rCTF-style point-to-point progression polyline.
+ * Every solve dot sits directly on the line with no 90° jagged staircases.
+ */
+function buildProgressionPath(points: PlotNode[]): { linePath: string; areaPath: string } {
+  const nodes: PlotNode[] = [{ x: CHART_LEFT, y: CHART_BOTTOM }, ...points];
+  const last = nodes[nodes.length - 1];
+  if (CHART_RIGHT - last.x > 1) {
+    nodes.push({ x: CHART_RIGHT, y: last.y });
+  }
+
+  const linePath = nodes
+    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${linePath} L ${CHART_RIGHT} ${CHART_BOTTOM} L ${CHART_LEFT} ${CHART_BOTTOM} Z`;
+  return { linePath, areaPath };
 }
 
 export default function ScoreHistoryChart({
@@ -67,12 +79,13 @@ export default function ScoreHistoryChart({
 
   const rawFirst = normalizedHistory[0].solvedAt.getTime();
   const rawLast = normalizedHistory.at(-1)?.solvedAt.getTime() ?? rawFirst;
-  const rawSpan = Math.max(60 * 60_000, rawLast - rawFirst);
-  const startTime = rawFirst - Math.max(20 * 60_000, rawSpan * 0.16);
-  const endTime = rawLast + Math.max(15 * 60_000, rawSpan * 0.12);
+  const rawSpan = Math.max(30 * 60_000, rawLast - rawFirst);
+  const startTime = rawFirst - Math.max(10 * 60_000, rawSpan * 0.08);
+  const endTime = rawLast + Math.max(10 * 60_000, rawSpan * 0.06);
   const duration = Math.max(1, endTime - startTime);
 
-  const maxScore = Math.max(100, ...players.map((player) => player.score));
+  const rawMax = Math.max(100, ...players.map((player) => player.score));
+  const maxScore = Math.ceil(rawMax / 100) * 100;
   const x = (time: number) => CHART_LEFT + Math.min(1, Math.max(0, (time - startTime) / duration)) * CHART_WIDTH;
   const y = (score: number) => CHART_BOTTOM - (score / maxScore) * CHART_HEIGHT;
 
@@ -103,11 +116,15 @@ export default function ScoreHistoryChart({
       };
     });
 
+    const { linePath, areaPath } = buildProgressionPath(points);
+
     return {
       player,
       color: COLORS[index],
       points,
-      linePath: buildStepPath(points),
+      linePath,
+      areaPath,
+      endY: y(player.score),
       hidden: hiddenUserIds.has(player.userId),
     };
   });
@@ -134,6 +151,7 @@ export default function ScoreHistoryChart({
             return {
               userId: item.player.userId,
               name: item.player.name,
+              avatarUrl: item.player.avatarUrl,
               color: item.color,
               score: scoreAtTime,
               y: y(scoreAtTime),
@@ -156,7 +174,7 @@ export default function ScoreHistoryChart({
       <div className="score-chart-wrap">
         <svg
           className="score-chart"
-          viewBox="0 0 1000 345"
+          viewBox="0 0 1000 320"
           role="img"
           aria-labelledby="score-chart-title score-chart-description"
           onPointerMove={(event) => {
@@ -172,6 +190,15 @@ export default function ScoreHistoryChart({
         >
           <title id="score-chart-title">상위 참가자 누적 점수 변화</title>
           <desc id="score-chart-description">{players.map((player) => `${player.name} ${player.score}점`).join(', ')}</desc>
+
+          <defs>
+            {series.map((item, idx) => (
+              <linearGradient key={item.player.userId} id={`score-area-grad-${idx}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={item.color} stopOpacity="0.16" />
+                <stop offset="100%" stopColor={item.color} stopOpacity="0" />
+              </linearGradient>
+            ))}
+          </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
             <g key={ratio}>
@@ -189,47 +216,41 @@ export default function ScoreHistoryChart({
           ))}
 
           {timeTicks.map((tick) => (
-            <g key={tick.ratio}>
-              <line
-                x1={tick.x}
-                x2={tick.x}
-                y1={CHART_TOP}
-                y2={CHART_BOTTOM}
-                className="score-grid-line is-vertical"
-              />
-              <text
-                x={tick.x}
-                y={328}
-                textAnchor={tick.ratio === 0 ? 'start' : tick.ratio === 1 ? 'end' : 'middle'}
-              >
-                {tick.label}
-              </text>
-            </g>
+            <text
+              key={tick.ratio}
+              x={tick.x}
+              y={308}
+              textAnchor={tick.ratio === 0 ? 'start' : tick.ratio === 1 ? 'end' : 'middle'}
+            >
+              {tick.label}
+            </text>
           ))}
 
-          {series.map((item) => {
+          {series.map((item, idx) => {
             if (item.hidden) return null;
             const isDimmed = hoveredUserId !== null && hoveredUserId !== item.player.userId;
             const isHighlighted = hoveredUserId === item.player.userId;
+            const showArea = isHighlighted || (hoveredUserId === null && idx === 0);
             return (
               <g
                 key={item.player.userId}
                 style={{ '--chart-color': item.color } as React.CSSProperties}
                 className={isDimmed ? 'score-series is-dimmed' : isHighlighted ? 'score-series is-highlighted' : 'score-series'}
               >
+                {showArea && <path d={item.areaPath} fill={`url(#score-area-grad-${idx})`} className="score-player-area" />}
                 <path d={item.linePath} className="score-player-line" />
                 {item.points.map((point) => (
                   <circle
                     key={`${point.userId}-${point.solvedAt.toISOString()}`}
                     cx={point.x}
                     cy={point.y}
-                    r={isHighlighted ? 5.2 : 3.8}
+                    r={isHighlighted ? 5 : 3.5}
                     className="score-player-point"
                   >
                     <title>{`${point.name} · ${pointFormatter.format(point.total)}점 · ${dateFormatter.format(point.solvedAt)}`}</title>
                   </circle>
                 ))}
-                <circle cx={CHART_RIGHT} cy={y(item.player.score)} r="4.5" className="score-endpoint-dot" />
+                <circle cx={CHART_RIGHT} cy={item.endY} r="4" className="score-endpoint-dot" />
               </g>
             );
           })}
@@ -243,7 +264,7 @@ export default function ScoreHistoryChart({
                   cx={cursorX}
                   cy={entry.y}
                   r="4.5"
-                  fill="#030806"
+                  fill="#060b09"
                   stroke={entry.color}
                   strokeWidth="2.2"
                 />
@@ -256,16 +277,22 @@ export default function ScoreHistoryChart({
           <div
             className="score-chart-tooltip"
             style={{
-              left: `${Math.min(78, Math.max(8, cursorRatio * 100))}%`,
+              left: `${Math.min(82, Math.max(12, cursorRatio * 90 + 5))}%`,
             }}
           >
             <time>{dateFormatter.format(new Date(cursorTime))}</time>
             <ul>
               {tooltipSnapshot.map((entry) => (
                 <li key={entry.userId}>
-                  <i style={{ backgroundColor: entry.color }} />
-                  <span>{entry.name}</span>
-                  <strong>{pointFormatter.format(entry.score)} PTS</strong>
+                  <span className="score-mini-avatar" style={{ borderColor: entry.color }}>
+                    {entry.avatarUrl ? (
+                      <img src={entry.avatarUrl} alt="" />
+                    ) : (
+                      entry.name.slice(0, 2).toUpperCase()
+                    )}
+                  </span>
+                  <span className="score-tooltip-name">{entry.name}</span>
+                  <strong>{pointFormatter.format(entry.score)}</strong>
                 </li>
               ))}
             </ul>
@@ -286,9 +313,15 @@ export default function ScoreHistoryChart({
               onBlur={() => setHoveredUserId(null)}
               onClick={() => toggleUser(item.player.userId)}
             >
-              <i style={{ backgroundColor: item.color }} />
-              <span>{item.player.name}</span>
-              <strong>{pointFormatter.format(item.player.score)} PTS</strong>
+              <span className="score-mini-avatar" style={{ borderColor: item.color }}>
+                {item.player.avatarUrl ? (
+                  <img src={item.player.avatarUrl} alt="" />
+                ) : (
+                  item.player.name.slice(0, 2).toUpperCase()
+                )}
+              </span>
+              <span className="score-legend-name">{item.player.name}</span>
+              <strong>{pointFormatter.format(item.player.score)}</strong>
             </button>
           </li>
         ))}

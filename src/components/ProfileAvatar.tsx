@@ -27,7 +27,7 @@ export default function ProfileAvatar({ avatarData, initials }: ProfileAvatarPro
     setBusy(true);
     setStatus('업로드 중…');
     const form = new FormData();
-    form.set('avatar', file);
+    form.set('file', file);
     try {
       const response = await fetch('/api/profile/avatar', { method: 'POST', body: form });
       const payload = await response.json();

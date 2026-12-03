@@ -31,7 +31,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '프로필 이미지는 10MB 이하여야 합니다.' }, { status: 413, headers: rateLimitHeaders(limit) });
   }
 
-  const file = parsedForm.status === 'ok' ? parsedForm.formData.get('file') : null;
+  const file = parsedForm.status === 'ok'
+    ? (parsedForm.formData.get('file') ?? parsedForm.formData.get('avatar'))
+    : null;
   if (!(file instanceof File) || !file.size) {
     return NextResponse.json({ error: '업로드할 이미지를 선택해 주세요.' }, { status: 400, headers: rateLimitHeaders(limit) });
   }
@@ -62,6 +64,7 @@ export async function POST(request: NextRequest) {
   const avatarData = `data:${file.type};base64,${Buffer.from(bytes).toString('base64')}`;
   await prisma.user.update({ where: { id: user.id }, data: { avatarData } });
   revalidatePath('/profile');
+  revalidatePath('/scoreboard');
 
   recordServerLog({
     level: 'INFO',
@@ -87,6 +90,7 @@ export async function DELETE(request: NextRequest) {
   if (!user) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   await prisma.user.update({ where: { id: user.id }, data: { avatarData: null } });
   revalidatePath('/profile');
+  revalidatePath('/scoreboard');
 
   recordServerLog({
     level: 'INFO',

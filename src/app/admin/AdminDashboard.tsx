@@ -483,7 +483,7 @@ export default function AdminDashboard({
     }
   };
 
-  const [heading, description] = headings[activeNav];
+  const [heading] = headings[activeNav];
 
   const refreshLogs = async () => {
     setIsLoadingLogs(true);
@@ -587,7 +587,7 @@ export default function AdminDashboard({
   return (
     <main id="main-content" className="admin-main" tabIndex={-1}>
       <aside className="admin-sidebar">
-        <div><h1>KCTF</h1><p className="admin-scope">관리자 페이지</p></div>
+        <div><h1>Admin</h1></div>
         <nav ref={adminNavRef} aria-label="관리자 메뉴">
           {navItems.map((item) => (
             <button type="button" key={item.id} aria-pressed={activeNav === item.id} className={activeNav === item.id ? 'active' : ''} onClick={() => void selectNav(item.id)}>
@@ -595,18 +595,17 @@ export default function AdminDashboard({
             </button>
           ))}
         </nav>
-        <div className="admin-system-state"><strong>KCTF 2026</strong><small>운영 화면</small></div>
       </aside>
 
       <div className="admin-content">
         <header className="admin-heading">
-          <div><p className="admin-path">관리자 / {navItems.find((item) => item.id === activeNav)?.label}</p><h2>{heading}</h2><p>{description}</p></div>
+          <div><h2>{heading}</h2></div>
         </header>
 
         {activeNav === 'event' && (
           <section className="admin-panel event-admin-panel">
             <div className="admin-panel-heading">
-              <div><h3>운영 시간</h3><p>표시와 자동 개방 기준은 한국 표준시(KST)입니다.</p></div>
+              <div><h3>운영 시간</h3><p>한국 표준시(KST) 기준</p></div>
             </div>
             <form className="event-admin-form" onSubmit={(event) => void saveSchedule(event)}>
               <div className="event-status-field form-field"><span>대회 방식</span>
@@ -628,7 +627,7 @@ export default function AdminDashboard({
         {activeNav === 'categories' && (
           <section className="admin-panel">
             <div className="admin-panel-heading">
-              <div><h3>카테고리</h3><p>표시 이름과 참가자 화면의 순서를 편집합니다.</p></div>
+              <div><h3>카테고리</h3></div>
               <form onSubmit={(event) => { event.preventDefault(); void addCategory(); }} className="add-category-form">
                 <label htmlFor="new-category" className="sr-only">새 카테고리명</label>
                 <input id="new-category" name="newCategory" autoComplete="off" disabled={isSaving || isDirty} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={isDirty ? '변경사항을 먼저 저장하세요' : '카테고리 이름…'} />
@@ -677,7 +676,7 @@ export default function AdminDashboard({
             {isChallengeEditorOpen && (
               <div id="challenge-editor" className="challenge-editor">
                 <div className="challenge-editor-heading">
-                  <div><h4>{editingChallengeId ? '문제 수정' : '문제 추가'}</h4><p>{editingChallengeId ? '문제 설정을 수정합니다.' : '새 문제의 설정을 입력합니다.'}</p></div>
+                  <div><h4>{editingChallengeId ? '문제 수정' : '문제 추가'}</h4></div>
                   <button type="button" className="challenge-editor-close" onClick={() => void closeChallengeEditor()} aria-label={`${editingChallengeId ? '문제 수정' : '문제 추가'} 닫기`}>
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
                   </button>

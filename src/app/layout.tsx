@@ -8,6 +8,7 @@ import { Orbitron, Noto_Sans_KR } from 'next/font/google';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import NetworkBackground from '@/components/NetworkBackground';
+import ScrollToTop from '@/components/ScrollToTop';
 import './globals.css';
 
 const themeScript = `
@@ -54,6 +55,7 @@ export default function RootLayout({
     <html lang="ko" suppressHydrationWarning>
       <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} ${display.variable} antialiased`}>
         <div className="app-shell">
+          <ScrollToTop />
           <NetworkBackground />
           <div className="relative z-10 flex flex-1 flex-col">
             {children}

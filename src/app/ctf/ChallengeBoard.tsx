@@ -36,6 +36,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
   const [flag, setFlag] = useState('');
   const [submission, setSubmission] = useState<{ state: 'idle' | 'submitting' | 'correct' | 'duplicate' | 'wrong' | 'error'; message?: string }>({ state: 'idle' });
   const [hasMoreDescription, setHasMoreDescription] = useState(false);
+  const [copiedTcp, setCopiedTcp] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const dialogBodyRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -209,8 +210,8 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
 
   return (
     <main id="main-content" className="challenge-main" tabIndex={-1}>
-      <h1 className="sr-only">Challenges</h1>
       <header className="challenge-heading">
+        <h1 className="challenge-board-title">Challenges</h1>
         <div className="challenge-tools">
           <div className="category-tabs" role="group" aria-label="카테고리 필터">
             <button type="button" aria-pressed={activeCategory === 'all'} className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>ALL</button>
@@ -323,35 +324,65 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                 </div>
                 {hasMoreDescription && (
                   <div className="dialog-scroll-hint" aria-hidden="true">
-                    아래로 스크롤하여 설명 계속 읽기
                     <svg viewBox="0 0 16 16" fill="none"><path d="m3 6 5 5 5-5" /></svg>
+                    <span>더 보기</span>
                   </div>
                 )}
               </div>
               <aside className="dialog-dock" aria-label="문제 작업">
               {(selectedFileUrl || selectedConnectionUrl || selectedTcpCommand || selected.usesVm || selected.instanceSlug) && (
                 <div className="dialog-resources">
-                  {selectedFileUrl && (
-                    <a className="challenge-file" href={selectedFileUrl} target="_blank" rel="noopener noreferrer" download>
-                      <span className="file-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2v9m0 0 3.5-3.5M9 11 5.5 7.5M3 15h12" /></svg></span>
-                      <span>{selected.attachmentName || '문제 파일'}<small>첨부파일 다운로드</small></span>
-                    </a>
-                  )}
-                  {!selected.usesVm && selectedConnectionUrl && (
-                    <a className="challenge-file challenge-access-link" href={selectedConnectionUrl} target="_blank" rel="noopener noreferrer">
-                      <span className="file-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="m5 13 8-8M7 5h6v6" /></svg></span>
-                      <span>URL<small>{selected.connectionUrl}</small></span>
-                    </a>
-                  )}
-                  {!selected.usesVm && selectedTcpCommand && (
-                    <div className="challenge-file challenge-access-command">
-                      <span className="file-icon is-terminal" aria-hidden="true">NC</span>
-                      <span>NC<small><code>{selectedTcpCommand}</code></small></span>
+                  {(selectedFileUrl || (!selected.usesVm && (selectedConnectionUrl || selectedTcpCommand))) && (
+                    <div className="dialog-resource-grid">
+                      {selectedFileUrl && (
+                        <a className="resource-tile" href={selectedFileUrl} target="_blank" rel="noopener noreferrer" download>
+                          <span className="resource-tile-icon" aria-hidden="true">
+                            <svg viewBox="0 0 18 18"><path d="M9 2v9m0 0 3.5-3.5M9 11 5.5 7.5M3 15h12" /></svg>
+                          </span>
+                          <span className="resource-tile-body">
+                            <strong>{selected.attachmentName || '문제 파일'}</strong>
+                            <small>첨부파일</small>
+                          </span>
+                          <span className="resource-tile-cta">다운로드</span>
+                        </a>
+                      )}
+                      {!selected.usesVm && selectedConnectionUrl && (
+                        <a className="resource-tile" href={selectedConnectionUrl} target="_blank" rel="noopener noreferrer">
+                          <span className="resource-tile-icon" aria-hidden="true">
+                            <svg viewBox="0 0 18 18"><path d="m5 13 8-8M7 5h6v6" /></svg>
+                          </span>
+                          <span className="resource-tile-body">
+                            <strong>{selected.connectionUrl}</strong>
+                            <small>접속 링크</small>
+                          </span>
+                          <span className="resource-tile-cta">열기 ↗</span>
+                        </a>
+                      )}
+                      {!selected.usesVm && selectedTcpCommand && (
+                        <button
+                          type="button"
+                          className="resource-tile is-mono"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(selectedTcpCommand).then(() => {
+                              setCopiedTcp(true);
+                              window.setTimeout(() => setCopiedTcp(false), 2000);
+                            });
+                          }}
+                          title="클릭하여 명령어 복사"
+                        >
+                          <span className="resource-tile-icon is-terminal" aria-hidden="true">NC</span>
+                          <span className="resource-tile-body">
+                            <code>{selectedTcpCommand}</code>
+                            <small>TCP 접속 명령어</small>
+                          </span>
+                          <span className="resource-tile-cta">{copiedTcp ? '복사됨' : '복사'}</span>
+                        </button>
+                      )}
                     </div>
                   )}
                   {(selected.usesVm || selected.instanceSlug) && (selected.instanceSlug
                     ? <InstanceControl key={selected.id} challengeId={selected.id} connectionType={selected.connectionType ?? 'HTTP'} enabled />
-                    : <div className="instance-control vm-pending"><strong>Instance 준비 중</strong><p>생성 방식이 연결되면 이곳에서 Instance를 시작할 수 있습니다.</p></div>)}
+                    : <div className="instance-bar vm-pending"><strong>Instance 준비 중</strong><p className="instance-bar-msg">생성 방식이 연결되면 이곳에서 시작할 수 있습니다.</p></div>)}
                 </div>
               )}
               <form className="flag-form" onSubmit={(event) => { event.preventDefault(); void submitFlag(); }}>

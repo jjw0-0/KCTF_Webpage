@@ -17,7 +17,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     headers: {
       'Content-Type': avatar.contentType,
       'Content-Length': String(avatar.bytes.byteLength),
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cache-Control': 'public, max-age=60, must-revalidate',
       'X-Content-Type-Options': 'nosniff',
     },
   });
