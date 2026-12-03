@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import { getTcpCommand } from '@/lib/challenge-media';
@@ -23,7 +23,14 @@ export default function InstanceControl({ challengeId, connectionType, enabled }
   const [loadFailed, setLoadFailed] = useState(false);
   const [requiresLogin, setRequiresLogin] = useState(false);
   const [copyStatus, setCopyStatus] = useState('');
+  const copyTimerRef = useRef<number | null>(null);
   const { confirm, confirmation } = useConfirmDialog();
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const loadInstance = useCallback(async () => {
     if (!enabled) return;
@@ -121,12 +128,17 @@ export default function InstanceControl({ challengeId, connectionType, enabled }
 
   const copyAddress = async () => {
     if (!copyValue) return;
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     try {
       await navigator.clipboard.writeText(copyValue);
       setCopyStatus('복사됨');
     } catch {
       setCopyStatus('복사 실패');
     }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyStatus('');
+      copyTimerRef.current = null;
+    }, 2500);
   };
 
   return (
@@ -140,10 +152,13 @@ export default function InstanceControl({ challengeId, connectionType, enabled }
       </header>
 
       {requiresLogin ? (
-        <div className="instance-empty"><Link className="instance-primary" href="/login?callbackUrl=/challenges">로그인 후 생성</Link></div>
+        <div className="instance-empty">
+          <span>Instance를 시작하려면 로그인이 필요합니다.</span>
+          <Link className="instance-primary" href="/login?callbackUrl=/challenges">로그인 후 생성</Link>
+        </div>
       ) : loadFailed ? (
         <div className="instance-empty">
-          <span role="alert">{message}</span>
+          <span className="instance-error-text" role="alert">{message}</span>
           <button className="instance-primary" type="button" onClick={() => void loadInstance()} disabled={loading}>
             {loading ? '확인 중…' : '다시 확인'}
           </button>
