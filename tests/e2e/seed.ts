@@ -13,6 +13,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url 
 const longDeploymentError = 'Docker image build failed: the deployment archive contains an invalid multi-stage configuration and the final runtime image could not resolve the requested entrypoint. Review the complete build output before uploading a corrected archive.';
 
 try {
+  await prisma.registrationSettings.upsert({ where: { id: 'default' }, create: {}, update: { enabled: true, startsAt: null, endsAt: null, approval: 'NONE', programId: null } });
   await prisma.cTF.upsert({
     where: { id: 'kctf-2026' },
     create: { id: 'kctf-2026', name: 'E2E CTF', mode: 'INDIVIDUAL', status: 'ONGOING' },

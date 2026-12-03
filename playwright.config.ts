@@ -24,6 +24,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      AUTH_PROVIDER: 'local',
+      NEXTAUTH_URL: `http://127.0.0.1:${port}`,
       AUTH_SECRET: 'local-e2e-secret-keep-out-of-production-123',
       DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test',
     },

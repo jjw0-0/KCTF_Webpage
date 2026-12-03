@@ -21,8 +21,9 @@ if ! grep -Eq '^DISCORD_SOLVE_WEBHOOK_URL=' "$env_file"; then
 fi
 
 compose='docker compose --env-file .env.prod.local -f docker-compose.prod.yml'
-$compose --profile tools build app instancer migrate
+git submodule update --init --recursive
+$compose --profile tools build app instancer kgu-auth migrate
 docker build --pull -t kctf/instance-gateway:1 services/instancer/gateway
 $compose --profile tools run --rm migrate
 $compose --profile tools run --rm migrate npx prisma db seed
-$compose up -d --no-build postgres instancer app
+$compose up -d --no-build postgres instancer kgu-auth app

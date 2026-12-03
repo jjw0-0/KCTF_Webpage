@@ -10,7 +10,7 @@ Point a domain at the host, install Docker Engine, Docker Compose, and OpenSSL (
 ./scripts/install.sh ctf.example.com
 ```
 
-The installer creates `.env.prod.local` with owner-only permissions if absent, builds the images, runs Prisma migrations and seed, starts PostgreSQL, instancer and app, then starts Caddy. It prints the initial administrator credentials only when it creates the environment file. On later runs it reuses the existing file; check that file's permissions yourself if it was created manually. Store the credentials securely and establish a credential rotation procedure before handing the service to operators; the current UI has no password change flow. Back up `.env.prod.local`; losing its secrets can invalidate sessions and affect instance access.
+The installer creates `.env.prod.local` with owner-only permissions if absent, builds the images, runs Prisma migrations and seed, starts PostgreSQL, instancer and app, then starts Caddy. New environment files use `AUTH_PROVIDER=kgu`. Neither the installer nor seed creates or promotes administrator accounts. Initial administrator assignment and promotion remain a separate decision; a fresh installation does not automatically grant anyone administrative access. On later runs the installer reuses the existing file; check its permissions yourself if it was created manually. Back up `.env.prod.local`; losing its secrets can invalidate sessions and affect instance access.
 
 The seed creates the initial `KCTF 2026` event and default categories only when that event does not exist. Confirm its schedule and competition mode in the administrator UI before opening registration or challenges.
 
@@ -39,7 +39,7 @@ For instance challenges, the deployment ZIP must contain a root `Dockerfile` or 
 
 ## Existing reverse proxy
 
-To use a host-managed proxy, create `.env.prod.local` yourself before running the deploy script. Set `DOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, and `INSTANCER_PUBLIC_HOST` to production values. Set `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_INITIAL_PASSWORD` if the seed should create the first administrator. Generate distinct secrets with `openssl rand -hex 32`, restrict the file to the deploy user (`chmod 600 .env.prod.local`), and keep a secure copy. Do not copy the development passwords from `.env.example`. Then run:
+To use a host-managed proxy, create `.env.prod.local` yourself before running the deploy script. Set `DOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, and `INSTANCER_PUBLIC_HOST` to production values. Authentication defaults to `kgu`; set `AUTH_PROVIDER=local` explicitly for email/password accounts. The former `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_INITIAL_PASSWORD` settings are no longer used. Generate distinct secrets with `openssl rand -hex 32`, restrict the file to the deploy user (`chmod 600 .env.prod.local`), and keep a secure copy. Do not copy the development passwords from `.env.example`. Then run:
 
 ```bash
 ./scripts/deploy-prod.sh
@@ -75,6 +75,33 @@ Before using the workflow for a production deployment, provision a dedicated dep
 Verify the host key out of band before adding `DEPLOY_KNOWN_HOSTS`; do not disable SSH host key checks. Protect the deploy key and restrict who can dispatch workflows. **The environment name alone does not enforce approval.** Review the exact SHA, migrations, backup capacity, and maintenance window before approving a run. Once the workflow file is available in GitHub, it can be dispatched; the host credentials are needed for deployment to succeed, and required reviewers must be configured separately to make approval mandatory. Adding the workflow file does not itself deploy anything.
 
 The separate [Release images workflow](../.github/workflows/release.yml) requires successful push CI for the exact `Master` revision and publishes SHA-tagged multi-platform (`linux/amd64`, `linux/arm64`) web and instancer images to GHCR. Multi-platform publishing runs only on manual dispatch and can take longer than a single-architecture build. It does not deploy those images to the host; the host deployment builds from the approved checkout with the existing script. Its `release` environment also requires [explicit reviewer configuration](policy-setup.md) to act as an approval gate. Do not treat green CI or an AI-authored commit as deployment permission.
+
+## Authentication and registration
+
+Initialize the pinned school API submodule with `git submodule update --init --recursive`. The development and production Compose files build `kgu-auth` from this submodule; `deploy-prod.sh` initializes it and builds/starts the service as well. No changes to the submodule source are required. Apply the included Prisma migration before starting the updated app. The migration adds admission settings/applications, manually registered student IDs and short-lived hashed tickets. Existing accounts have no application and retain their existing access; existing account IDs, password hashes and competition records are preserved.
+
+Set `AUTH_PROVIDER=local` or `AUTH_PROVIDER=kgu`, then recreate the app (`docker compose up -d app`, adding the production env/file arguments for production). Compose always sets `KGU_API_URL=http://kgu-auth:8000`. For a web server running outside Docker, `KGU_API_URL` must point to a privately reachable school API; do not publish it as a public/challenge endpoint. The checked-in Compose configuration intentionally does not expose it to the host. Use the full Compose stack for school integration tests.
+
+The dedicated `kctf-auth` bridge connects only the app and school API. It permits outbound school HTTPS requests, so it is not marked `internal: true`; it has no published ports, and neither instancer nor challenge networks join it. The school container runs without capabilities as a non-root user with a read-only root filesystem, a temporary `/tmp`, no Docker socket, and no access logging. Do not attach challenge services, proxies or public ports to this network.
+
+In **가입 관리**, configure registration dates (blank means no limit), enablement, none/manual/automatic approval and the BARUN program ID. Dates entered in the UI use the operator device's local timezone and are stored as timestamps. Automatic admission accepts only `{ applied: true, status: "참여승인" }`; unknown, pending, rejected or completed states never grant automatic access. An unavailable upstream fails closed. Manually registered IDs bypass only BARUN, not student authentication, dates or manual approval. Removing an ID does not revoke an already approved account; use **승인 취소** for that. Revocation blocks sessions immediately and attempts to stop active instances; an instance cleanup warning requires an operator to inspect/stop the remote instance.
+
+School passwords remain in request memory only. The app discards phone/department and other school profile fields, stores student ID/name, and hands first-time users an HttpOnly, SameSite, ten-minute onboarding cookie. Login tickets are stored hashed and consumed once. Rejected/revoked requests cannot self-approve by logging in again. Approval and policy are checked again when the nickname is submitted, including during concurrent administrator changes. No real school credentials are needed for automated tests.
+
+Authentication defaults to `kgu` when `AUTH_PROVIDER` is unset in either the app or Compose. Administrators and participants use the same registration and login flow, including approval checks; only `role` distinguishes permissions. There is no administrator login link or password bypass, and `?admin=1` does not change authentication. KGU accounts have no local password or invented email address. Initial administrator assignment and promotion remain a separate decision.
+
+Switching providers preserves existing accounts, roles, password hashes and competition data without deleting or merging identities. Existing local accounts, including administrators, cannot use email/password in KGU mode; they can still authenticate when `AUTH_PROVIDER=local` is explicitly selected. This change does not migrate or assign school identities. When moving a stored AUTO policy to local authentication, existing users keep access while new registration stays blocked until an operator saves NONE or MANUAL in 가입 관리.
+
+Edit the nickname with the pencil beside it on the profile. The input receives focus automatically; check/Enter saves, cancel/Escape discards changes. Saving updates the displayed name immediately. Failed saves restore the previous name and show an error; successful saves refresh the session/header and invalidate the scoreboard cache through the existing nickname API. First-time school nickname setup remains, with guidance pointing users to the profile for later changes.
+
+Run the browser suites against the isolated test DB described in CONTRIBUTING:
+
+```sh
+npm run test:auth
+AUTH_TEST_PROVIDER=kgu npm run test:auth
+```
+
+On PowerShell, set `$env:AUTH_TEST_PROVIDER='kgu'` before the second command. The test configuration starts a localhost-only contract fixture for the existing school API plus the web server on port 3101. It never uses `.env`'s database or real school endpoints. Screenshots are saved under `output/playwright/`. CI runs both modes after the existing browser suite.
 
 ## Instance confirmation
 

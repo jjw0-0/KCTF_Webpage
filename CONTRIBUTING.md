@@ -28,6 +28,8 @@ npx prisma migrate deploy
 npm run test:e2e:seed
 npx playwright install chromium
 npm run test:e2e:chromium
+npm run test:auth
+AUTH_TEST_PROVIDER=kgu npm run test:auth
 docker stop kctf-e2e-db
 ```
 

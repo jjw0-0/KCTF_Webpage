@@ -57,9 +57,11 @@ enum DeploymentStatus {
 model User {
   id            String   @id @default(cuid())
   instancerId   Int      @unique @default(autoincrement())
-  email         String   @unique
+  email         String?  @unique
   username      String   @unique
-  passwordHash  String
+  passwordHash  String?
+  studentId     String?  @unique
+  realName      String?
   avatarData    String?
   role          UserRole @default(USER)
   lastLoginAt   DateTime?
@@ -74,8 +76,68 @@ model User {
   submissions     Submission[]
   solves          Solve[]
   challengeInstances ChallengeInstance[]
+  registration RegistrationApplication?
 
   @@map("users")
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+enum RegistrationApproval {
+  NONE
+  MANUAL
+  AUTO
+}
+
+model RegistrationSettings {
+  id             String @id @default("default")
+  enabled        Boolean @default(true)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  approval       RegistrationApproval @default(NONE)
+  programId      Int?
+  updatedAt      DateTime @updatedAt
+
+  @@map("registration_settings")
+}
+
+model RegistrationApplication {
+  id         String @id @default(cuid())
+  userId     String? @unique
+  studentId  String? @unique
+  realName   String?
+  status     RegistrationStatus @default(PENDING)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("registration_applications")
+}
+
+model RegisteredStudent {
+  studentId String @id
+  createdAt DateTime @default(now())
+
+  @@map("registered_students")
+}
+
+// Opaque tickets contain verified identity only, never school credentials.
+model SchoolLoginTicket {
+  id        String @id @default(cuid())
+  tokenHash String @unique
+  studentId String
+  realName  String
+  userId    String?
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("school_login_tickets")
 }
 
 model ChallengeInstance {

@@ -29,7 +29,7 @@ export default function RegisterForm() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '회원가입에 실패했습니다.');
-      router.replace('/login');
+      router.replace(payload.registrationStatus === 'PENDING' ? '/login?registered=pending' : '/login');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '회원가입에 실패했습니다.');
     } finally {

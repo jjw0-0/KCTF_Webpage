@@ -14,6 +14,7 @@ import { getAdminChallenges } from '@/lib/challenges';
 import { getCtfSchedule } from '@/lib/ctf-schedule';
 import { getAdminUsers } from '@/lib/admin-users';
 import AdminDashboard from './AdminDashboard';
+import { getAdminRegistration } from '@/lib/admin-registration';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,12 +77,13 @@ export default async function AdminPage() {
     notFound();
   }
 
-  const [categories, challenges, schedule, logs, users] = await Promise.all([
+  const [categories, challenges, schedule, logs, users, registration] = await Promise.all([
     getCategories(),
     getAdminChallenges(),
     getCtfSchedule(),
     getAdminLogs(),
     getAdminUsers(),
+    getAdminRegistration(),
   ]);
 
   return (
@@ -92,6 +94,7 @@ export default async function AdminPage() {
         initialSchedule={schedule}
         initialLogs={logs}
         initialUsers={users}
+        initialRegistration={registration}
         currentAdminId={adminUser.id}
       />
     </PageLayout>

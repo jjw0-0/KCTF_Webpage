@@ -29,6 +29,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
   }
 
+  if (session.user.registrationStatus !== 'APPROVED') return NextResponse.json({ error: '가입 승인이 필요합니다.' }, { status: 403 });
   const access = await getCtfAccess(ACTIVE_CTF_ID);
   if (!access.open && session.user.role !== 'ADMIN') {
     recordServerLog({

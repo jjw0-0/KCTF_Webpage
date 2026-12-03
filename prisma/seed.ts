@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { defaultCategories } from '../src/lib/platform-data';
@@ -43,27 +42,6 @@ async function main() {
         },
       });
     }
-  }
-
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const adminUsername = process.env.ADMIN_USERNAME?.trim();
-  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
-  if (adminEmail && adminUsername && adminPassword) {
-    if (adminPassword.length < 10) throw new Error('ADMIN_INITIAL_PASSWORD must be at least 10 characters.');
-    const passwordHash = await bcrypt.hash(adminPassword, 12);
-    await prisma.user.upsert({
-      where: { email: adminEmail },
-      create: {
-        email: adminEmail,
-        username: adminUsername,
-        passwordHash,
-        role: 'ADMIN',
-      },
-      update: { username: adminUsername, role: 'ADMIN' },
-    });
-    console.log(`Admin account ensured for ${adminEmail}.`);
-  } else {
-    console.log('Admin account skipped; provide ADMIN_EMAIL, ADMIN_USERNAME, and ADMIN_INITIAL_PASSWORD to create one.');
   }
 
   console.log(bootstrapDefaults

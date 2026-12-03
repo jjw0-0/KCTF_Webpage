@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { ACTIVE_CTF_ID } from '@/lib/categories';
 import { prisma } from '@/lib/prisma';
+import { isRegistrationApproved } from '@/lib/registration-policy';
 
 export function issueToken(kind: 'personal' | 'team') {
   const token = `kctf_${kind === 'team' ? 't' : 'p'}_${randomBytes(24).toString('base64url')}`;
@@ -24,9 +25,10 @@ export async function resolveOwner(userId: string): Promise<Owner> {
   const ctf = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
   let user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, username: true, accessTokenHash: true, accessTokenPrefix: true },
+    select: { id: true, username: true, accessTokenHash: true, accessTokenPrefix: true, role: true, registration: { select: { status: true } } },
   });
   if (!user) throw new Error('사용자를 찾을 수 없습니다.');
+  if (!isRegistrationApproved(user)) throw new Error('가입 승인이 필요합니다.');
   if (!user.accessTokenHash || !user.accessTokenPrefix) {
     const issued = issueToken('personal');
     await prisma.user.updateMany({
@@ -35,7 +37,7 @@ export async function resolveOwner(userId: string): Promise<Owner> {
     });
     user = await prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { id: true, username: true, accessTokenHash: true, accessTokenPrefix: true },
+      select: { id: true, username: true, accessTokenHash: true, accessTokenPrefix: true, role: true, registration: { select: { status: true } } },
     });
   }
 

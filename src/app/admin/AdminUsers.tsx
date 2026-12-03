@@ -5,7 +5,7 @@ import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
 
 type Role = 'USER' | 'ADMIN' | 'GHOST';
-type User = { id: string; username: string; email: string; role: Role; teamMemberships: { team: { name: string } }[] };
+type User = { id: string; username: string; email: string | null; role: Role; teamMemberships: { team: { name: string } }[] };
 type Team = { id: string; name: string; members: { user: { id: string; username: string } }[] };
 
 const roleLabels: Record<Role, string> = { USER: 'Participant', ADMIN: 'Admin', GHOST: 'Ghost' };

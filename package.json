@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:seed": "tsx tests/e2e/seed.ts",
+    "test:auth": "playwright test --config playwright.auth.config.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
