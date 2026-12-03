@@ -10,7 +10,7 @@ export default async function NicknamePage() {
   if (!identity) redirect('/login');
   return <PageLayout><main id="main-content" className="auth-main" tabIndex={-1}>
     <section className="auth-panel"><header className="auth-heading"><h1>닉네임 설정</h1><p>대회에서 사용할 이름을 정해 주세요.</p></header>
-      <NicknameForm realName={identity.realName} onboarding />
+      <NicknameForm realName={identity.realName} />
     </section>
   </main></PageLayout>;
 }

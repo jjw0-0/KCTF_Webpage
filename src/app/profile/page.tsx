@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import PageLayout from '@/components/PageLayout';
 import ProfileAvatar from '@/components/ProfileAvatar';
-import NicknameForm from '@/components/NicknameForm';
+import ProfileNickname from '@/components/ProfileNickname';
 import { ACTIVE_CTF_ID } from '@/lib/categories';
 import { getLeaderboard } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
@@ -39,7 +39,7 @@ export default async function ProfilePage() {
         <section className="profile-card" aria-labelledby="profile-title">
           <ProfileAvatar avatarData={user?.avatarData ?? undefined} initials={initials} />
           <div className="profile-identity">
-            <h1 id="profile-title">{session.user.username}</h1>
+            <ProfileNickname initialUsername={session.user.username} realName={user?.realName ?? undefined} />
             <p>{user?.studentId ?? session.user.email}</p>
             {owner.teamId && <p><Link href={`/teams/${owner.teamId}`}>{owner.label}</Link></p>}
           </div>
@@ -48,10 +48,6 @@ export default async function ProfilePage() {
             <div><dt>점수</dt><dd>{score}<span> PTS</span></dd></div>
             <div><dt>해결</dt><dd>{solves.length}<span> / {challengeCount}</span></dd></div>
           </dl>
-        </section>
-        <section className="profile-settings" aria-labelledby="profile-settings-title">
-          <h2 id="profile-settings-title">설정</h2>
-          <NicknameForm initialUsername={session.user.username} realName={user?.realName ?? undefined} />
         </section>
         <section className="recent-solves">
           <div><h2>해결한 문제</h2></div>

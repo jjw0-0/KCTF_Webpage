@@ -44,6 +44,70 @@ test.beforeEach(async ({ context }) => {
 });
 test.afterAll(async () => { await db.$disconnect(); });
 
+test('profile nickname edits support keyboard, optimistic saving, rollback and both themes', async ({ page }) => {
+  const api = page.context().request;
+  if (provider === 'kgu') {
+    await api.post('/api/kgu/login', { data: school() });
+    const { ticket } = await (await api.post('/api/kgu/complete', { data: { username: 'inline_profile' } })).json();
+    await signIn(api, { ticket });
+  } else {
+    const credentials = { email: 'profile@admission.test', username: 'inline_profile', password: 'profile-password-fixture' };
+    expect((await api.post('/api/register', { data: credentials })).status()).toBe(201);
+    await signIn(api, credentials);
+  }
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: '설정', exact: true })).toHaveCount(0);
+  const edit = page.getByRole('button', { name: '닉네임 수정', exact: true });
+  const input = page.getByRole('textbox', { name: '닉네임', exact: true });
+  await edit.click(); await expect(input).toBeFocused();
+  await input.fill('취소할 닉네임'); await input.press('Escape');
+  await expect(page.getByRole('heading', { name: 'inline_profile', exact: true })).toBeVisible();
+  await expect(edit).toBeFocused();
+  await edit.click(); await input.fill('클릭 취소');
+  await page.getByRole('button', { name: '닉네임 수정 취소' }).click();
+  expect((await (await api.get('/api/auth/session')).json()).user.username).toBe('inline_profile');
+
+  let release!: () => void;
+  let received!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  const started = new Promise<void>((resolve) => { received = resolve; });
+  await page.route('**/api/profile/nickname', async (route) => { received(); await pending; await route.continue(); });
+  await edit.click(); await input.fill('새 프로필 이름'); await input.press('Enter');
+  try {
+    await started;
+    await expect(page.getByRole('heading', { name: '새 프로필 이름', exact: true })).toBeVisible();
+    await expect(edit).toBeDisabled();
+    expect((await (await api.get('/api/auth/session')).json()).user.username).toBe('inline_profile');
+  } finally { release(); }
+  await expect(page.getByRole('status')).toHaveText('닉네임을 변경했습니다.');
+  await expect(page.getByRole('navigation', { name: '계정 및 화면 설정' }).getByRole('link', { name: '새 프로필 이름', exact: true })).toBeVisible();
+  const session = await (await api.get('/api/auth/session')).json();
+  expect(session.user.username).toBe('새 프로필 이름'); expect(session.user.name).toBe('새 프로필 이름');
+  await page.unroute('**/api/profile/nickname');
+
+  await page.route('**/api/profile/nickname', (route) => route.fulfill({ status: 409, json: { error: '이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.' } }));
+  await edit.click(); await input.fill('사용 중인 이름');
+  await page.getByRole('button', { name: '닉네임 저장' }).click();
+  await expect(page.locator('#profile-nickname-error')).toContainText('이미 사용 중인 닉네임');
+  await expect(page.getByRole('heading', { name: '새 프로필 이름', exact: true })).toBeVisible();
+  expect((await (await api.get('/api/auth/session')).json()).user.username).toBe('새 프로필 이름');
+  await page.unroute('**/api/profile/nickname');
+  await edit.click(); await input.fill('abcdefghijklmnopqrstuvwx');
+  await page.getByRole('button', { name: '닉네임 저장' }).click();
+  await expect(page.getByRole('status')).toHaveText('닉네임을 변경했습니다.');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `output/playwright/profile-${provider}-${width}.png`, fullPage: true, animations: 'disabled' });
+  }
+  await edit.click(); await expect(input).toBeFocused();
+  await page.screenshot({ path: `output/playwright/profile-${provider}-editing-mobile.png`, fullPage: true, animations: 'disabled' });
+  await input.press('Escape');
+  await page.getByRole('button', { name: '화면 모드 전환' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({ path: `output/playwright/profile-${provider}-dark-mobile.png`, fullPage: true, animations: 'disabled' });
+});
+
 test('administrator can manage settings and manual student IDs; anonymous writes fail', async ({ page, request }) => {
   expect((await request.patch('/api/admin/registration', { data: { action: 'settings' } })).status()).toBe(404);
   await admin(request);
@@ -154,9 +218,14 @@ test.describe('KGU admission', () => {
       return page.getByRole('region', { name: '참가자 순위' }).getByRole('link', { name: '홍길동', exact: true }).isVisible();
     }).toBe(true);
     await page.goto('/profile');
+    await page.getByRole('button', { name: '닉네임 수정', exact: true }).click();
     await page.getByLabel('닉네임', { exact: true }).fill('한글 닉네임');
     await page.getByRole('button', { name: '닉네임 저장' }).click();
     await expect(page.getByRole('heading', { name: '한글 닉네임', exact: true })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('닉네임을 변경했습니다.');
+    const updatedSession = await (await page.context().request.get('/api/auth/session')).json();
+    expect(updatedSession.user.username).toBe('한글 닉네임');
+    expect(updatedSession.user.name).toBe('한글 닉네임');
     await page.goto('/scoreboard');
     await expect(page.getByRole('region', { name: '참가자 순위' }).getByRole('link', { name: '한글 닉네임', exact: true })).toBeVisible();
   });

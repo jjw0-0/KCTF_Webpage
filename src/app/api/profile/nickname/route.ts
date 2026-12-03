@@ -19,7 +19,7 @@ export async function PATCH(request: NextRequest) {
     const username = resolveNickname(parsed.data.username, user?.realName);
     await prisma.user.update({ where: { id: session.user.id }, data: { username } });
     revalidateTag('scoreboard', { expire: 0 });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, username });
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') return NextResponse.json({ error: '이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.' }, { status: 409 });
     return registrationErrorResponse(error);
