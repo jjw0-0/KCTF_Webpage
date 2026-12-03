@@ -336,10 +336,8 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                     <div className="dialog-resource-grid">
                       {selectedFileUrl && (
                         <a className="resource-tile" href={selectedFileUrl} target="_blank" rel="noopener noreferrer" download>
-                          <span className="resource-tile-icon" aria-hidden="true">
-                            <svg viewBox="0 0 18 18"><path d="M9 2v9m0 0 3.5-3.5M9 11 5.5 7.5M3 15h12" /></svg>
-                          </span>
-                          <span className="resource-tile-body">
+                          <span className="resource-tile-info">
+                            <svg className="resource-tile-svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v9m0 0 3.5-3.5M9 11 5.5 7.5M3 15h12" /></svg>
                             <strong>{selected.attachmentName || '문제 파일'}</strong>
                             <small>첨부파일</small>
                           </span>
@@ -348,12 +346,10 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                       )}
                       {!selected.usesVm && selectedConnectionUrl && (
                         <a className="resource-tile" href={selectedConnectionUrl} target="_blank" rel="noopener noreferrer">
-                          <span className="resource-tile-icon" aria-hidden="true">
-                            <svg viewBox="0 0 18 18"><path d="m5 13 8-8M7 5h6v6" /></svg>
-                          </span>
-                          <span className="resource-tile-body">
+                          <span className="resource-tile-info">
+                            <svg className="resource-tile-svg" viewBox="0 0 18 18" aria-hidden="true"><path d="m5 13 8-8M7 5h6v6" /></svg>
                             <strong>{selected.connectionUrl}</strong>
-                            <small>접속 링크</small>
+                            <small>링크</small>
                           </span>
                           <span className="resource-tile-cta">열기 ↗</span>
                         </a>
@@ -370,10 +366,9 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                           }}
                           title="클릭하여 명령어 복사"
                         >
-                          <span className="resource-tile-icon is-terminal" aria-hidden="true">NC</span>
-                          <span className="resource-tile-body">
+                          <span className="resource-tile-info">
+                            <span className="resource-tile-tag" aria-hidden="true">NC</span>
                             <code>{selectedTcpCommand}</code>
-                            <small>TCP 접속 명령어</small>
                           </span>
                           <span className="resource-tile-cta">{copiedTcp ? '복사됨' : '복사'}</span>
                         </button>

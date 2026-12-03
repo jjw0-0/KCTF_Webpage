@@ -1017,17 +1017,17 @@ html { scrollbar-gutter: stable; }
 .description-preview .challenge-description { margin-top: 20px; }
 .dialog-dock { position: relative; z-index: 3; display: flex; min-width: 0; flex: 0 0 auto; flex-direction: column; gap: 16px; border-top: 1px solid var(--line); padding: 20px 28px max(24px, env(safe-area-inset-bottom)); background: #0a120f; }
 .dialog-resources { display: flex; flex-direction: column; gap: 10px; }
-.dialog-resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.resource-tile { display: flex; min-height: 52px; align-items: center; gap: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 10px 14px; background: rgba(255,255,255,.025); color: #e2eee7; text-align: left; transition: border-color .16s ease, background .16s ease; }
-.resource-tile:hover, .resource-tile:focus-visible { border-color: rgba(77,224,167,.42); background: rgba(77,224,167,.06); }
-.resource-tile-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 1px solid rgba(77,224,167,.22); border-radius: 6px; background: rgba(77,224,167,.07); color: #7ae3b5; }
-.resource-tile-icon svg { width: 16px; height: 16px; fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; }
-.resource-tile-icon.is-terminal { font: 600 10.5px var(--font-mono), monospace; letter-spacing: .04em; }
-.resource-tile-body { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.resource-tile-body strong, .resource-tile-body code { overflow: hidden; font-size: 13.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.resource-tile-body code { color: #b9e4ce; font-family: var(--font-mono), monospace; font-size: 12.5px; }
-.resource-tile-body small { color: var(--text-secondary); font-size: 11.5px; }
-.resource-tile-cta { flex: 0 0 auto; color: var(--green); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.dialog-resource-grid { display: flex; flex-direction: column; gap: 10px; }
+.resource-tile { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 12px 14px; background: rgba(255,255,255,.025); color: #ebf4ef; text-align: left; transition: border-color .16s ease, background .16s ease; }
+.resource-tile:hover, .resource-tile:focus-visible { border-color: rgba(77,224,167,.36); background: rgba(77,224,167,.04); }
+.resource-tile-info { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; }
+.resource-tile-svg { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: var(--green); stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; }
+.resource-tile-tag { flex: 0 0 auto; color: var(--green); font: 600 11px var(--font-mono), monospace; letter-spacing: .04em; }
+.resource-tile-info strong, .resource-tile-info code { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.resource-tile-info code { color: #c8dad1; font-family: var(--font-mono), monospace; font-size: 13px; font-weight: 500; }
+.resource-tile-info small { flex: 0 0 auto; color: var(--text-secondary); font: 12px var(--font-mono), monospace; white-space: nowrap; }
+.resource-tile-cta { display: inline-flex; min-height: 36px; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid rgba(77,224,167,.42); border-radius: 6px; padding: 0 14px; background: rgba(77,224,167,.12); color: #8ef0c7; font-size: 13px; font-weight: 600; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.resource-tile:hover .resource-tile-cta, .resource-tile:focus-visible .resource-tile-cta { border-color: rgba(77,224,167,.78); background: rgba(77,224,167,.2); color: #dcfff0; }
 .instance-bar { display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 12px 14px; background: rgba(255,255,255,.025); transition: border-color .2s ease, background .2s ease; }
 .instance-bar.is-ready { border-color: rgba(77,224,167,.28); background: rgba(77,224,167,.04); }
 .instance-bar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
@@ -1602,9 +1602,10 @@ html { scrollbar-gutter: stable; }
   .dialog-scroll-hint { background: linear-gradient(180deg, transparent, rgba(255,255,255,.95) 58%, #fff); color: #405c4d; }
   .dialog-dock { border-color: var(--line); background: #f8f9fb; box-shadow: none; }
   .resource-tile { border-color: rgba(12,52,36,.15); background: #ffffff; color: #1f362a; }
-  .resource-tile:hover, .resource-tile:focus-visible { border-color: rgba(3,76,54,.45); background: rgba(3,76,54,.04); }
-  .resource-tile-icon { border-color: rgba(3,76,54,.2); background: rgba(3,76,54,.06); color: #034c36; }
-  .resource-tile-body code { color: #034c36; }
+  .resource-tile:hover, .resource-tile:focus-visible { border-color: rgba(3,76,54,.36); background: rgba(3,76,54,.03); }
+  .resource-tile-info code { color: #034c36; }
+  .resource-tile-cta { border-color: rgba(3,76,54,.36); background: rgba(3,76,54,.08); color: #034c36; }
+  .resource-tile:hover .resource-tile-cta, .resource-tile:focus-visible .resource-tile-cta { border-color: #034c36; background: rgba(3,76,54,.14); color: #023b2a; }
   .instance-bar { border-color: rgba(12,52,36,.15); background: #ffffff; }
   .instance-bar.is-ready { border-color: rgba(3,76,54,.32); background: rgba(3,76,54,.03); }
   .instance-bar-status strong { color: #1f362a; }
