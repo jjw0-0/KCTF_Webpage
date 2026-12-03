@@ -761,7 +761,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .admin-heading h2 { font-size: 26px; }
   .admin-status-line div { flex: 1 1 auto; padding-inline: 14px; }
   .admin-panel-heading { align-items: flex-start; flex-direction: column; }
-  .challenge-list-heading .challenge-add-button { width: 100%; justify-content: center; }
+  .challenge-list-heading .challenge-add-button { width: 100%; min-height: 44px; justify-content: center; }
   .challenge-editor-heading { padding-inline: 20px; }
   .add-category-form { width: 100%; }
   .add-category-form input { flex: 1; width: auto; }
@@ -780,7 +780,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .challenge-form-actions .button { flex: 1; }
   .challenge-list-title-line { align-items: flex-start; flex-direction: column; gap: 8px; }
   .challenge-list-actions { align-self: stretch; }
-  .challenge-list-actions button { flex: 1; }
+  .challenge-list-actions button, .challenge-admin-table button { flex: 1; min-height: 44px; }
   .admin-log-tabs, .admin-log-filters { width: 100%; overflow-x: auto; }
   .admin-log-tabs button, .admin-log-filters button { flex: 1 0 auto; justify-content: center; }
   .load-panel { grid-template-columns: 1fr; }

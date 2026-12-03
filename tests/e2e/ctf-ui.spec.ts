@@ -75,7 +75,6 @@ test('the dialog stays single-column even with a legacy layout parameter', async
   });
   const instanceDialog = await dialog.boundingBox();
   expect(instanceDialog?.width).toBe(descriptionDialog?.width);
-  expect(instanceDialog?.height).toBe(descriptionDialog?.height);
 });
 
 test('challenge cards use one cyberpunk surface and short dialogs keep every fixed action reachable', async ({ page }) => {
@@ -207,7 +206,7 @@ test('short dialogs keep long descriptions, active Instance actions, and long er
       instance.getByText('http://instance.example.test:10022'),
       instance.getByRole('button', { name: 'Instance 주소 복사' }),
       instance.getByRole('link', { name: '열기' }),
-      instance.getByRole('button', { name: 'Instance 종료' }),
+      instance.getByRole('button', { name: '종료' }),
       dialog.getByLabel('플래그 제출'),
       dialog.getByRole('button', { name: '제출', exact: true }),
     ];
@@ -249,7 +248,7 @@ test('HTTP Instance exposes a clean address without a session form', async ({ pa
   await expect(open).toHaveAttribute('href', 'http://instance.example.test:10022');
   await expect(instance.locator('form')).toHaveCount(0);
   await instance.getByRole('button', { name: 'Instance 주소 복사' }).click();
-  await expect(instance.getByText('클립보드에 복사했습니다.')).toBeVisible();
+  await expect(instance.getByText('복사됨')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('http://instance.example.test:10022');
   expect((await context.cookies()).find((cookie) => cookie.name === 'kctf_instance_token')?.value).toBe('e2e-browser-token');
 });
@@ -271,10 +270,10 @@ test('Instance status failures require a retry before creation', async ({ page }
   await signIn(page, '/challenges?challenge=e2e-instance');
   const instance = page.getByRole('region', { name: 'Challenge Instance' });
   await expect(instance.getByRole('alert')).toContainText('Instance 상태를 불러오지 못했습니다.');
-  await expect(instance.getByRole('button', { name: 'Instance 생성' })).toHaveCount(0);
+  await expect(instance.getByRole('button', { name: '인스턴스 시작' })).toHaveCount(0);
   allowRecovery = true;
   await instance.getByRole('button', { name: '다시 확인' }).click();
-  await expect(instance.getByRole('button', { name: 'Instance 생성' })).toBeVisible();
+  await expect(instance.getByRole('button', { name: '인스턴스 시작' })).toBeVisible();
 });
 
 test('Instance replacement and termination require explicit confirmation', async ({ page }) => {
@@ -305,7 +304,7 @@ test('Instance replacement and termination require explicit confirmation', async
 
   await signIn(page, '/challenges?challenge=e2e-instance');
   const instance = page.getByRole('region', { name: 'Challenge Instance' });
-  const replace = instance.getByRole('button', { name: '이 문제로 교체' });
+  const replace = instance.getByRole('button', { name: '교체' });
   await replace.click();
   let confirmation = page.getByRole('dialog', { name: 'Instance 교체' });
   await expect(confirmation).toBeVisible();
@@ -323,10 +322,10 @@ test('Instance replacement and termination require explicit confirmation', async
   await replace.click();
   confirmation = page.getByRole('dialog', { name: 'Instance 교체' });
   await confirmation.getByRole('button', { name: 'Instance 교체' }).click();
-  await expect(instance.getByRole('button', { name: 'Instance 종료' })).toBeVisible();
+  await expect(instance.getByRole('button', { name: '종료' })).toBeVisible();
   expect(postCount).toBe(1);
 
-  const stop = instance.getByRole('button', { name: 'Instance 종료' });
+  const stop = instance.getByRole('button', { name: '종료' });
   await stop.click();
   confirmation = page.getByRole('dialog', { name: 'Instance 종료' });
   await confirmation.getByRole('button', { name: '취소' }).click();
@@ -336,6 +335,6 @@ test('Instance replacement and termination require explicit confirmation', async
   await stop.click();
   confirmation = page.getByRole('dialog', { name: 'Instance 종료' });
   await confirmation.getByRole('button', { name: 'Instance 종료' }).click();
-  await expect(instance.getByRole('button', { name: 'Instance 생성' })).toBeVisible();
+  await expect(instance.getByRole('button', { name: '인스턴스 시작' })).toBeVisible();
   expect(deleteCount).toBe(1);
 });

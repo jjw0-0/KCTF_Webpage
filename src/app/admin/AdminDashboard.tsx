@@ -502,9 +502,28 @@ export default function AdminDashboard({
   };
 
   useEffect(() => {
-    if (activeNav === 'logs') {
-      void refreshLogs();
-    }
+    if (activeNav !== 'logs') return;
+    let cancelled = false;
+    fetch('/api/admin/logs')
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error ?? '로그를 불러오지 못했습니다.');
+        if (!cancelled) {
+          setLogs(payload);
+          setLogNotice('');
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLogNotice(error instanceof Error ? error.message : '로그를 불러오지 못했습니다.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingLogs(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeNav]);
 
   const logTimestampFormatter = useMemo(
