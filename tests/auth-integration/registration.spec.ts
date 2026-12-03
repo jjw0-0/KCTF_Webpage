@@ -133,15 +133,22 @@ test.describe('KGU admission', () => {
     expect(JSON.stringify(session)).not.toMatch(/school-password-fixture|DO-NOT-PERSIST|studentId|realName/);
     const persisted = { user, applications: await db.registrationApplication.findMany(), tickets: await db.schoolLoginTicket.findMany(), logs: await db.$queryRaw`SELECT * FROM audit_logs` };
     expect(JSON.stringify(persisted)).not.toMatch(/school-password-fixture|DO-NOT-PERSIST/);
-    expect((await page.context().request.post('/api/challenges/e2e-markdown/submit', { data: { flag: 'KCTF{e2e_signal}' } })).status()).toBe(200);
+    const submission = await page.context().request.post('/api/challenges/e2e-markdown/submit', { data: { flag: 'KCTF{e2e_signal}' } });
+    expect(submission.status()).toBe(200);
+    expect(await submission.json()).toMatchObject({ correct: true });
     await page.goto('/scoreboard');
-    await expect(page.getByRole('link', { name: '홍길동', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: '계정 및 화면 설정' }).getByRole('link', { name: '홍길동', exact: true })).toBeVisible();
+    // A correct submission revalidates the scoreboard in the background; request the refreshed result.
+    await expect.poll(async () => {
+      await page.reload();
+      return page.getByRole('region', { name: '참가자 순위' }).getByRole('link', { name: '홍길동', exact: true }).isVisible();
+    }).toBe(true);
     await page.goto('/profile');
     await page.getByLabel('닉네임', { exact: true }).fill('한글 닉네임');
     await page.getByRole('button', { name: '닉네임 저장' }).click();
     await expect(page.getByRole('heading', { name: '한글 닉네임', exact: true })).toBeVisible();
     await page.goto('/scoreboard');
-    await expect(page.locator('.score-table').getByRole('link', { name: '한글 닉네임', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '참가자 순위' }).getByRole('link', { name: '한글 닉네임', exact: true })).toBeVisible();
   });
   test('automatic approval checks exact BARUN participation; manual IDs skip BARUN but still require identity', async ({ request, playwright }) => {
     await admin(request); await settings(request, { approval: 'AUTO', programId: 15269 });
