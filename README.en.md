@@ -4,10 +4,6 @@
 
 The CTF platform operated by **K.knock**, the information security club at Kyonggi University. It supports challenges and submissions, individual and team scoreboards, an administrator console, and isolated per-user or per-team Docker instances.
 
-| Challenge Board | Scoreboard |
-| --- | --- |
-| ![Challenge Board](docs/images/challenges.png) | ![Scoreboard](docs/images/scoreboard.png) |
-
 ## Quick start
 
 ### Production
