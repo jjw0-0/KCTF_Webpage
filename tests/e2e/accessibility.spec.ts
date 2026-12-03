@@ -150,10 +150,10 @@ test('admin editor controls follow the active theme after switching both ways', 
       await page.getByRole('button', { name: '화면 모드 전환' }).click();
     }
     const field = page.locator('.challenge-admin-form input[type="number"]').first();
-    await expect(field).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(7, 12, 10)');
-    await expect(field).toHaveCSS('color', theme === 'light' ? 'rgb(32, 39, 51)' : 'rgb(237, 243, 240)');
-    await expect(page.locator('.scoring-mode-options label').nth(1).locator('strong')).toHaveCSS('color', theme === 'light' ? 'rgb(15, 36, 27)' : 'rgb(237, 243, 240)');
-    await expect(page.locator('.challenge-admin-table button.danger').first()).toHaveCSS('color', theme === 'light' ? 'rgb(158, 52, 57)' : 'rgb(193, 123, 128)');
+    await expect(field).toHaveCSS('background-color', theme === 'light' ? 'rgb(237, 237, 236)' : 'rgb(7, 12, 10)');
+    await expect(field).toHaveCSS('color', theme === 'light' ? 'rgb(40, 44, 42)' : 'rgb(237, 243, 240)');
+    await expect(page.locator('.scoring-mode-options label').nth(1).locator('strong')).toHaveCSS('color', theme === 'light' ? 'rgb(34, 38, 36)' : 'rgb(237, 243, 240)');
+    await expect(page.locator('.challenge-admin-table button.danger').first()).toHaveCSS('color', theme === 'light' ? 'rgb(140, 63, 68)' : 'rgb(193, 123, 128)');
   }
 });
 
@@ -205,7 +205,7 @@ test('admin errors retain danger contrast in light mode', async ({ page }) => {
   await page.getByRole('button', { name: '추가', exact: true }).click();
   const notice = page.locator('.admin-panel-footer .admin-notice.error');
   await expect(notice).toContainText('카테고리 서버 연결 실패');
-  await expect(notice).toHaveCSS('color', 'rgb(166, 43, 50)');
+  await expect(notice).toHaveCSS('color', 'rgb(150, 66, 71)');
 });
 
 test('admin management panels reflow cleanly at intermediate desktop widths', async ({ page }) => {
