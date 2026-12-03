@@ -1302,12 +1302,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .challenge-dialog h2 { overflow: hidden; font-size: 27px; text-overflow: ellipsis; white-space: nowrap; }
   .dialog-meta { gap: 14px; margin-top: 7px; }
   .dialog-close { width: 44px; height: 44px; }
-  .dialog-description-area { min-height: 94px; }
-  .dialog-body { padding: 7px 24px 9px; }
-  .dialog-scroll-hint { min-height: 30px; padding: 8px 16px 4px; font-size: 10px; }
-  .dialog-dock { gap: 6px; padding: 5px 24px; }
+  .dialog-description-area { min-height: 44px; }
+  .dialog-body { padding: 6px 24px 8px; }
+  .dialog-scroll-hint { min-height: 24px; padding: 4px 16px 2px; font-size: 10px; }
+  .dialog-dock { gap: 4px; padding: 5px 24px; }
   .dialog-resources { gap: 4px; }
-  .challenge-file { min-height: 44px; padding-block: 4px; }
+  .challenge-file { min-height: 36px; padding-block: 4px; }
+  .instance-bar { padding: 6px 10px; gap: 4px; }
   .instance-control { padding: 5px 10px; }
   .instance-head { padding-bottom: 2px; }
   .instance-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
