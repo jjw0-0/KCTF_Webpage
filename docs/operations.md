@@ -4,7 +4,7 @@ This guide reflects the current scripts in `scripts/` and `docker-compose.prod.y
 
 ## First install
 
-Point a domain at the host, install Docker Engine, Docker Compose and OpenSSL, and make ports 80/443 available for bundled Caddy. Then run:
+Point a domain at the host, install Docker Engine, Docker Compose, and OpenSSL (with the deploy user allowed to run Docker), and make ports `80/tcp`, `443/tcp`, and `443/udp` available for bundled Caddy. Then run:
 
 ```bash
 ./scripts/install.sh ctf.example.com
@@ -13,6 +13,8 @@ Point a domain at the host, install Docker Engine, Docker Compose and OpenSSL, a
 The installer creates `.env.prod.local` with owner-only permissions if absent, builds the images, runs Prisma migrations and seed, starts PostgreSQL, instancer and app, then starts Caddy. It prints the initial administrator credentials only when it creates the environment file. On later runs it reuses the existing file; check that file's permissions yourself if it was created manually. Store the credentials securely and establish a credential rotation procedure before handing the service to operators; the current UI has no password change flow. Back up `.env.prod.local`; losing its secrets can invalidate sessions and affect instance access.
 
 The seed creates the initial `KCTF 2026` event and default categories only when that event does not exist. Confirm its schedule and competition mode in the administrator UI before opening registration or challenges.
+
+On `arm64` hosts, `INSTANCER_INSTALL_AMD64_EMULATION=true` (the default) registers QEMU `amd64` emulation via `tonistiigi/binfmt` on first startup so x86_64 challenge images can run; this requires Docker Hub access on initial boot. On `x86_64` (`amd64`) hosts, this step is skipped automatically.
 
 ## Configuration and network
 
@@ -28,6 +30,8 @@ Use [`.env.example`](../.env.example) as a reference. Production reads `.env.pro
 | `INSTANCER_PUBLIC_HOST` | Public hostname for instances |
 | `DISCORD_SOLVE_WEBHOOK_URL` | Optional solve notification webhook |
 | `KCTF_HOST_PORT` | Loopback port for the app, default `3333` |
+| `KCTF_ACCESS_LOG_DIR` | Host directory mounted read-only to `/var/log/kctf` in the app container, default `./data/logs` |
+| `INSTANCER_INSTALL_AMD64_EMULATION` | Register `amd64` binfmt emulation on `arm64` hosts, default `true` |
 
 Instance ports are configured in [`config/instancer.env`](../config/instancer.env), currently `10021`–`10030`. Open the same range in the host and provider firewalls. [Cloudflare's default proxy ports](https://developers.cloudflare.com/fundamentals/reference/network-ports/) do not include this range; use DNS Only for the instance hostname unless a separately configured service handles it. Keep the instancer service and Docker socket access restricted to the host.
 
@@ -41,7 +45,7 @@ To use a host-managed proxy, create `.env.prod.local` yourself before running th
 ./scripts/deploy-prod.sh
 ```
 
-The app binds to `127.0.0.1:${KCTF_HOST_PORT:-3333}`. Configure either [host Caddy](../examples/reverse-proxy/Caddyfile) or [host Nginx](../examples/reverse-proxy/nginx.conf) to forward to it. The files under `examples/` are templates and are not loaded automatically. Replace domain and certificate paths, test the proxy configuration, then reload it. For access logs, create `/var/log/kctf` and grant write access to the selected proxy; see the [proxy examples](../examples/reverse-proxy/README.md). This path does not start bundled Caddy; keep the host proxy's lifecycle separate.
+The app binds to `127.0.0.1:${KCTF_HOST_PORT:-3333}`. Configure either [host Caddy](../examples/reverse-proxy/Caddyfile) or [host Nginx](../examples/reverse-proxy/nginx.conf) to forward to it. The files under `examples/` are templates and are not loaded automatically. Replace domain and certificate paths, test the proxy configuration, then reload it. For access logs, create `/var/log/kctf`, grant write access to the selected proxy and read/traverse access (`chmod 755 /var/log/kctf`, log file `0644`) so the app container's `nextjs` user (UID 1001) can read `access.jsonl`, and set `KCTF_ACCESS_LOG_DIR=/var/log/kctf` in `.env.prod.local`; see the [proxy examples](../examples/reverse-proxy/README.md). This path does not start bundled Caddy; keep the host proxy's lifecycle separate.
 
 ## Updating and checking production
 

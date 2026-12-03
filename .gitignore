@@ -9,7 +9,8 @@
 
 # testing
 /coverage
-/output/playwright/polish/
+/output/playwright/
+/.playwright-cli/
 /test-results
 /playwright-report
 
@@ -52,5 +53,6 @@ prisma/*.db-journal
 
 # AI related files
 .vooster/
+.impeccable/
 CLAUDE.md
 /vooster-docs

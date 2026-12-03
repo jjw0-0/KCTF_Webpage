@@ -47,7 +47,9 @@ if [ ! -e "$env_file" ]; then
   created=true
 fi
 
+umask 022
 mkdir -p data/logs
+chmod 755 data data/logs
 touch data/logs/access.jsonl
 chmod 644 data/logs/access.jsonl
 

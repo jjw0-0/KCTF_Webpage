@@ -4,7 +4,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: kctf-db
+    container_name: kctf-dev-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -27,7 +27,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: development
-    container_name: kctf-web
+    container_name: kctf-dev-web
     restart: unless-stopped
     environment:
       - NODE_ENV=development

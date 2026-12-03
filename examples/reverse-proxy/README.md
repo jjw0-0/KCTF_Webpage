@@ -9,4 +9,7 @@ not loaded by Docker Compose.
 
 Copy one file, replace its domain and certificate values, test the server
 configuration, then reload that server. Do not enable both. Create
-`/var/log/kctf` first and make it writable by the selected proxy service.
+`/var/log/kctf` first (`chmod 755`), make it writable by the selected proxy
+service while keeping `access.jsonl` readable (`0644`) by the app container's
+`nextjs` user (UID 1001), and set `KCTF_ACCESS_LOG_DIR=/var/log/kctf` in
+`.env.prod.local`.
