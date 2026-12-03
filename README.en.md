@@ -13,7 +13,7 @@ Requires Docker Engine, Docker Compose, OpenSSL, and a domain pointed at the ser
 Open ports 80/443 and the instance port range specified in `config/instancer.env` on your firewall.
 
 ```bash
-git clone https://github.com/jjw0-0/KCTF_Webpage.git
+git clone --recurse-submodules https://github.com/jjw0-0/KCTF_Webpage.git
 cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com
 ```
@@ -55,6 +55,16 @@ npm run dev
 
 The default address is `http://localhost:3000`.
 To run the instancer as well, set the instancer address in `.env` and run `docker compose up --build`.
+
+## Authentication and registration
+
+Set `AUTH_PROVIDER=local|kgu` in `.env` (`.env.prod.local` for production) and restart the app. The default `local` provider retains email/password registration and login. `kgu` uses a student ID and school account password, then asks approved first-time users to choose a nickname. A blank nickname uses the verified name; duplicates require another nickname. Users can change it under **Profile → Settings**.
+
+Administrators retain email/password login in both modes; use the administrator login link below the school login form. **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval is available only in school mode and requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
+
+Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions. Switching providers preserves accounts, competitions and solves. After switching from KGU automatic approval to local mode, select and save none/manual approval before accepting new registrations.
+
+Both Compose configurations run `kgu-openapi/` on a dedicated network with no published host port or challenge/instancer peers. School passwords are used only during identity/BARUN requests and never persisted in the DB, logs or sessions. Only the student ID and name are retained from school profile data. See [operations](docs/operations.md#authentication-and-registration) for setup and verification.
 
 ## Challenge packaging
 

@@ -13,7 +13,7 @@ Docker Engine, Docker Compose, OpenSSL과 서버에 연결된 도메인이 필�
 방화벽에서 80/443 포트와 `config/instancer.env`에 지정한 인스턴스 포트 범위를 열어둡니다.
 
 ```bash
-git clone https://github.com/jjw0-0/KCTF_Webpage.git
+git clone --recurse-submodules https://github.com/jjw0-0/KCTF_Webpage.git
 cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com
 ```
@@ -55,6 +55,16 @@ npm run dev
 
 기본 주소는 `http://localhost:3000`입니다.  
 instancer를 띄우기 위해서는 `.env`에서 instancer 주소 설정 후 `docker compose up --build`를 실행합니다.
+
+## 인증 및 가입 관리
+
+`.env`(운영은 `.env.prod.local`)의 `AUTH_PROVIDER=local|kgu`로 인증 방식을 선택하고 앱을 재시작합니다. 기본값 `local`은 기존 이메일/비밀번호 회원가입·로그인을 유지합니다. `kgu`는 학번과 학교 계정 비밀번호로 로그인하며, 최초 승인 후 닉네임을 설정합니다. 공란이면 학교에서 확인한 이름을 사용하고 중복이면 다른 닉네임을 입력해야 합니다. 닉네임은 프로필의 **설정**에서 변경할 수 있습니다.
+
+관리자 로그인은 두 모드 모두 기존 이메일/비밀번호를 사용합니다. 학교 로그인 화면 하단의 **관리자 로그인**을 선택하세요. **관리자 → 가입 관리**에서 가입 기간·활성화 여부, 승인 방식, 신청 승인·거절·승인 취소, 학번 수동 등록·삭제를 관리합니다. 자동 승인은 학교 모드에서만 가능하며 BARUN 프로그램 ID와 정확한 `참여승인` 상태가 필요합니다. 수동 등록 학번은 BARUN 확인만 면제하며 본인 인증과 가입 기간은 적용됩니다. 수동 승인 모드의 신청은 별도 관리자 승인이 필요합니다.
+
+가입 기간 종료·비활성화는 기존 승인 사용자의 로그인에 영향을 주지 않습니다. 승인 취소는 기존 세션의 대회 접근도 차단합니다. 인증 모드를 전환해도 계정·대회·풀이 데이터는 유지됩니다. `kgu`의 자동 승인에서 `local`로 변경할 경우 관리자가 없음/수동 승인으로 저장하기 전까지 신규 가입은 차단됩니다.
+
+개발·운영 Compose는 `kgu-openapi/`의 인증 서비스를 전용 네트워크에서 실행합니다. 인증 서비스에 호스트 포트를 공개하지 마세요. 학교 비밀번호는 요청 중 본인 인증·BARUN 확인에만 사용하며 DB·세션·로그에 저장하지 않습니다. 학교 조회 정보는 학번·이름만 저장합니다. 자세한 실행 및 검증 절차는 [운영 가이드](docs/operations.md#authentication-and-registration)를 참고하세요.
 
 ## 문제 인스턴스 배포 규격
 

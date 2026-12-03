@@ -76,6 +76,29 @@ Verify the host key out of band before adding `DEPLOY_KNOWN_HOSTS`; do not disab
 
 The separate [Release images workflow](../.github/workflows/release.yml) requires successful push CI for the exact `Master` revision and publishes SHA-tagged multi-platform (`linux/amd64`, `linux/arm64`) web and instancer images to GHCR. Multi-platform publishing runs only on manual dispatch and can take longer than a single-architecture build. It does not deploy those images to the host; the host deployment builds from the approved checkout with the existing script. Its `release` environment also requires [explicit reviewer configuration](policy-setup.md) to act as an approval gate. Do not treat green CI or an AI-authored commit as deployment permission.
 
+## Authentication and registration
+
+Initialize the pinned school API submodule with `git submodule update --init --recursive`. The development and production Compose files build `kgu-auth` from this submodule; `deploy-prod.sh` initializes it and builds/starts the service as well. No changes to the submodule source are required. Apply the included Prisma migration before starting the updated app. The migration adds admission settings/applications, manually registered student IDs and short-lived hashed tickets. Existing accounts have no application and retain their existing access; existing account IDs, password hashes and competition records are preserved.
+
+Set `AUTH_PROVIDER=local` or `AUTH_PROVIDER=kgu`, then recreate the app (`docker compose up -d app`, adding the production env/file arguments for production). Compose always sets `KGU_API_URL=http://kgu-auth:8000`. For a web server running outside Docker, `KGU_API_URL` must point to a privately reachable school API; do not publish it as a public/challenge endpoint. The checked-in Compose configuration intentionally does not expose it to the host. Use the full Compose stack for school integration tests.
+
+The dedicated `kctf-auth` bridge connects only the app and school API. It permits outbound school HTTPS requests, so it is not marked `internal: true`; it has no published ports, and neither instancer nor challenge networks join it. The school container runs without capabilities as a non-root user with a read-only root filesystem, a temporary `/tmp`, no Docker socket, and no access logging. Do not attach challenge services, proxies or public ports to this network.
+
+In **가입 관리**, configure registration dates (blank means no limit), enablement, none/manual/automatic approval and the BARUN program ID. Dates entered in the UI use the operator device's local timezone and are stored as timestamps. Automatic admission accepts only `{ applied: true, status: "참여승인" }`; unknown, pending, rejected or completed states never grant automatic access. An unavailable upstream fails closed. Manually registered IDs bypass only BARUN, not student authentication, dates or manual approval. Removing an ID does not revoke an already approved account; use **승인 취소** for that. Revocation blocks sessions immediately and attempts to stop active instances; an instance cleanup warning requires an operator to inspect/stop the remote instance.
+
+School passwords remain in request memory only. The app discards phone/department and other school profile fields, stores student ID/name, and hands first-time users an HttpOnly, SameSite, ten-minute onboarding cookie. Login tickets are stored hashed and consumed once. Rejected/revoked requests cannot self-approve by logging in again. Approval and policy are checked again when the nickname is submitted, including during concurrent administrator changes. No real school credentials are needed for automated tests.
+
+Switching authentication providers does not delete or merge identities. KGU accounts have no local password or invented email address. Administrators continue using their local credentials via `/login?admin=1`. When moving a stored AUTO policy to local authentication, existing users keep access while new registration stays blocked until an operator saves NONE or MANUAL in 가입 관리.
+
+Run the browser suites against the isolated test DB described in CONTRIBUTING:
+
+```sh
+npm run test:auth
+AUTH_TEST_PROVIDER=kgu npm run test:auth
+```
+
+On PowerShell, set `$env:AUTH_TEST_PROVIDER='kgu'` before the second command. The test configuration starts a localhost-only contract fixture for the existing school API plus the web server on port 3101. It never uses `.env`'s database or real school endpoints. Screenshots are saved under `output/playwright/`. CI runs both modes after the existing browser suite.
+
 ## Instance confirmation
 
 In the participant challenge dialog, `Instance 종료` and `이 문제로 교체` can discard work inside the active challenge VM. Both actions require an action-specific confirmation before the API request is sent. Cancelling the dialog preserves the current Instance and does not call the mutation endpoint.
