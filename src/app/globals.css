@@ -143,7 +143,8 @@ button:not(.stacked-card):not(:disabled):active { transform: translateY(1px); }
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 999px; background: var(--line-strong); background-clip: padding-box; }
 *::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--green) 62%, transparent); background-clip: padding-box; }
-html { scrollbar-gutter: stable; }
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 
 @media (pointer: fine) {
   html { overscroll-behavior-y: none; }
@@ -1343,23 +1344,23 @@ html { scrollbar-gutter: stable; }
     --border: 150 13% 68%;
     --input: 140 14% 98%;
     --ring: 158 92% 15%;
-    --ink: #f6f7f9;
+    --ink: #f5f8f6;
     --panel: #ffffff;
-    --panel-raised: #eef0f3;
-    --line: rgba(28, 36, 48, .12);
-    --line-strong: rgba(28, 36, 48, .26);
-    --text-secondary: #526071;
-    --text-primary: #202733;
+    --panel-raised: #edf3f0;
+    --line: rgba(15, 58, 41, .11);
+    --line-strong: rgba(15, 58, 41, .22);
+    --text-secondary: #4a6156;
+    --text-primary: #0f241b;
     --field-surface: #ffffff;
-    --surface-subtle: #f3f5f7;
-    --text-muted: #354f42;
-    --green: #034c36;
-    --green-strong: #023b2a;
+    --surface-subtle: #f1f6f3;
+    --text-muted: #3d564a;
+    --green: #0c7a55;
+    --green-strong: #085c3f;
     --green-dark: #b4cec0;
     --danger: #bd343b;
     --warning: #855b09;
   &,
-  body { background: var(--ink); color: #0d2117; }
+  body { background: var(--ink); color: var(--text-primary); }
 
   select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23087d57' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E") !important;
@@ -1367,8 +1368,8 @@ html { scrollbar-gutter: stable; }
 
   .app-shell {
     background:
-      radial-gradient(ellipse at 16% 82%, rgba(3, 76, 54, .09), transparent 38%),
-      radial-gradient(ellipse at 78% 35%, rgba(3, 76, 54, .07), transparent 42%),
+      radial-gradient(ellipse at 16% 82%, rgba(12, 122, 85, .07), transparent 40%),
+      radial-gradient(ellipse at 78% 35%, rgba(12, 122, 85, .05), transparent 44%),
       var(--ink);
   }
   .network-canvas { opacity: .58; mix-blend-mode: multiply; filter: saturate(1.02) contrast(1.28); }
