@@ -614,13 +614,15 @@ html { scrollbar-gutter: stable; }
 .deployment-error-detail summary::before { width: 7px; height: 7px; border: solid currentcolor; border-width: 0 1px 1px 0; content: ""; transform: rotate(-45deg); transition: transform .16s ease; }
 .deployment-error-detail[open] summary::before { transform: rotate(45deg); }
 .deployment-error-detail p { margin: 0 0 10px; border-left: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); padding: 7px 11px; color: inherit; font: 11.5px/1.65 var(--font-mono), monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
-.inline-check { display: inline-flex; cursor: pointer; align-items: center; gap: 8px; color: #8fa198; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.inline-check { position: relative; display: inline-flex; min-height: 30px; cursor: pointer; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 10px; background: var(--field-surface); color: var(--text-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.inline-check:hover { border-color: rgba(77,224,167,.48); color: var(--text-primary); }
+.inline-check.is-checked { border-color: rgba(77,224,167,.7); background: rgba(77,224,167,.1); color: var(--green); }
 .inline-check input { position: absolute; opacity: 0; pointer-events: none; }
-.inline-check > span { display: grid; width: 16px; height: 16px; place-content: center; border: 1px solid #3b5749; border-radius: 4px; background: var(--field-surface); transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.inline-check > span { display: grid; width: 15px; height: 15px; flex: 0 0 15px; place-content: center; border: 1px solid #3b5749; border-radius: 4px; background: var(--field-surface); transition: border-color .16s ease, background .16s ease; }
 .inline-check > span::before { width: 8px; height: 8px; content: ""; background: var(--green); clip-path: polygon(14% 46%, 0 61%, 39% 100%, 100% 20%, 83% 5%, 38% 68%); transform: scale(0); transition: transform .16s var(--ease-out); }
-.inline-check input:checked + span { border-color: var(--green); background: rgba(77,224,167,.08); }
+.inline-check input:checked + span { border-color: var(--green); background: rgba(77,224,167,.12); }
 .inline-check input:checked + span::before { transform: scale(1); }
-.inline-check:focus-within > span { box-shadow: 0 0 0 3px rgba(77,224,167,.12); }
+.inline-check:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
 .challenge-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
 .challenge-form-actions p { color: var(--text-secondary); font: 12px var(--font-sans), sans-serif; }
 .challenge-form-actions > div { display: flex; flex: 0 0 auto; gap: 8px; }
@@ -713,6 +715,8 @@ html { scrollbar-gutter: stable; }
 .log-user small, .log-challenge span { overflow: hidden; color: var(--text-secondary); font: 10px var(--font-mono), monospace; text-overflow: ellipsis; white-space: nowrap; }
 .log-submitted-flag { overflow-wrap: anywhere; color: var(--text-primary); font: 12px/1.5 var(--font-mono), monospace; }
 .admin-log-empty { padding: 48px 24px; color: var(--text-secondary); font-size: 13px; text-align: center; }
+.admin-log-more { display: flex; justify-content: center; padding: 14px 20px; border-top: 1px solid var(--line); }
+.admin-log-more .button { min-height: 36px; padding: 0 18px; font-size: 13px; }
 
 @media (max-width: 1100px) {
   .admin-main { grid-template-columns: 190px minmax(0,1fr); gap: 30px; }
@@ -1081,7 +1085,7 @@ html { scrollbar-gutter: stable; }
 .challenge-tools .category-tabs { max-width: 100%; justify-content: flex-end; }
 
 .challenge-groups { display: flex; flex-direction: column; gap: 28px; padding: 12px 4vw 0; }
-.challenge-group { min-width: 0; }
+.challenge-group { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 310px; }
 .challenge-group-title { display: flex; align-items: center; gap: 14px; }
 .challenge-group-title::after { height: 1px; flex: 1; content: ""; background: linear-gradient(90deg, rgba(170,255,218,.16), transparent); }
 .challenge-group-title h2 { margin: 0; color: #dfe6e2; font: 600 13px var(--font-mono), monospace; letter-spacing: .12em; }

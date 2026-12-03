@@ -123,6 +123,7 @@ export default function AdminDashboard({
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
   const [submissionResultFilter, setSubmissionResultFilter] = useState<'ALL' | 'CORRECT' | 'WRONG'>('ALL');
   const [logSearch, setLogSearch] = useState('');
+  const [logDisplayLimit, setLogDisplayLimit] = useState(200);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logNotice, setLogNotice] = useState('');
   const { confirm, confirmation } = useConfirmDialog();
@@ -502,24 +503,7 @@ export default function AdminDashboard({
 
   useEffect(() => {
     if (activeNav === 'logs') {
-      void (async () => {
-        try {
-          const ipRes = await fetch('https://api4.ipify.org?format=json');
-          if (ipRes.ok) {
-            const data = (await ipRes.json()) as { ip?: string };
-            if (data?.ip) {
-              await fetch('/api/client-ip', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ipv4: data.ip }),
-              });
-            }
-          }
-        } catch {
-          // Ignore external IP lookup failure
-        }
-        await refreshLogs();
-      })();
+      void refreshLogs();
     }
   }, [activeNav]);
 
@@ -819,10 +803,14 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              <div className="wide">
+              <div className="form-field wide">
                 <span className="field-label-row">
                   <strong>플래그</strong>
-                  <label className="inline-check"><input type="checkbox" checked={challengeForm.dynamicFlag} onChange={(event) => setChallengeForm({ ...challengeForm, dynamicFlag: event.target.checked })} /><span aria-hidden="true" /> 팀/개인별 Dynamic flag</label>
+                  <label className={challengeForm.dynamicFlag ? 'inline-check is-checked' : 'inline-check'}>
+                    <input type="checkbox" checked={challengeForm.dynamicFlag} onChange={(event) => setChallengeForm({ ...challengeForm, dynamicFlag: event.target.checked })} />
+                    <span aria-hidden="true" />
+                    팀/개인별 Dynamic flag
+                  </label>
                   {!editingChallengeId
                     ? <small>{challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력'}</small>
                     : !editingChallenge?.flag && <small>기존 플래그 없음 · 입력 필요</small>}
@@ -960,49 +948,58 @@ export default function AdminDashboard({
                   <span>UA (클릭 시 전체 펼침)</span>
                 </div>
                 {filteredServerLogs.length ? (
-                  filteredServerLogs.map((entry) => {
-                    const statusCode = entry.statusCode ?? 200;
-                    const statusTone =
-                      statusCode >= 400 ? 'is-error' : statusCode >= 300 ? 'is-redirect' : 'is-ok';
-                    const method = entry.method ?? 'GET';
-                    const path = entry.path ?? '/';
-                    const isExpanded = expandedLogId === entry.id;
-                    return (
-                      <div
-                        key={entry.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-expanded={isExpanded}
-                        className={isExpanded ? 'admin-server-log-row is-expanded' : 'admin-server-log-row'}
-                        onClick={() => setExpandedLogId(isExpanded ? null : entry.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            setExpandedLogId(isExpanded ? null : entry.id);
-                          }
-                        }}
-                      >
-                        <time dateTime={entry.timestamp}>{logTimestampFormatter.format(new Date(entry.timestamp))}</time>
-                        <span className="log-ip-inline">{entry.ip || '127.0.0.1'}</span>
-                        <span className="log-actor-inline">{entry.actor || 'anonymous'}</span>
-                        <span className={`log-status-inline ${statusTone}`}>{statusCode}</span>
-                        <span className="log-method-inline">{method}</span>
-                        <code className="log-line-text">{path}</code>
-                        <span className="log-ua-inline">{entry.userAgent || '-'}</span>
-                        {isExpanded && (
-                          <div className="log-expanded-detail" onClick={(event) => event.stopPropagation()}>
-                            <div><strong>STATUS</strong><code>{statusCode}</code></div>
-                            <div><strong>METHOD</strong><code>{method}</code></div>
-                            <div><strong>요청</strong><code>{path}</code></div>
-                            <div><strong>UA</strong><code>{entry.userAgent || '-'}</code></div>
-                            {entry.params && Object.keys(entry.params).length > 0 && (
-                              <div><strong>파라미터</strong><code>{JSON.stringify(entry.params)}</code></div>
-                            )}
-                          </div>
-                        )}
+                  <>
+                    {filteredServerLogs.slice(0, logDisplayLimit).map((entry) => {
+                      const statusCode = entry.statusCode ?? 200;
+                      const statusTone =
+                        statusCode >= 400 ? 'is-error' : statusCode >= 300 ? 'is-redirect' : 'is-ok';
+                      const method = entry.method ?? 'GET';
+                      const path = entry.path ?? '/';
+                      const isExpanded = expandedLogId === entry.id;
+                      return (
+                        <div
+                          key={entry.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          className={isExpanded ? 'admin-server-log-row is-expanded' : 'admin-server-log-row'}
+                          onClick={() => setExpandedLogId(isExpanded ? null : entry.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              setExpandedLogId(isExpanded ? null : entry.id);
+                            }
+                          }}
+                        >
+                          <time dateTime={entry.timestamp}>{logTimestampFormatter.format(new Date(entry.timestamp))}</time>
+                          <span className="log-ip-inline">{entry.ip || '127.0.0.1'}</span>
+                          <span className="log-actor-inline">{entry.actor || 'anonymous'}</span>
+                          <span className={`log-status-inline ${statusTone}`}>{statusCode}</span>
+                          <span className="log-method-inline">{method}</span>
+                          <code className="log-line-text">{path}</code>
+                          <span className="log-ua-inline">{entry.userAgent || '-'}</span>
+                          {isExpanded && (
+                            <div className="log-expanded-detail" onClick={(event) => event.stopPropagation()}>
+                              <div><strong>STATUS</strong><code>{statusCode}</code></div>
+                              <div><strong>METHOD</strong><code>{method}</code></div>
+                              <div><strong>요청</strong><code>{path}</code></div>
+                              <div><strong>UA</strong><code>{entry.userAgent || '-'}</code></div>
+                              {entry.params && Object.keys(entry.params).length > 0 && (
+                                <div><strong>파라미터</strong><code>{JSON.stringify(entry.params)}</code></div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {filteredServerLogs.length > logDisplayLimit && (
+                      <div className="admin-log-more">
+                        <button type="button" className="button button-ghost" onClick={() => setLogDisplayLimit((n) => n + 200)}>
+                          더 보기 ({logDisplayLimit} / {filteredServerLogs.length})
+                        </button>
                       </div>
-                    );
-                  })
+                    )}
+                  </>
                 ) : (
                   <div className="admin-log-empty">조건에 맞는 HTTP 로그가 없습니다.</div>
                 )}
@@ -1017,23 +1014,32 @@ export default function AdminDashboard({
                   <span>제출 플래그</span>
                 </div>
                 {filteredSubmissionLogs.length ? (
-                  filteredSubmissionLogs.map((entry) => (
-                    <div key={entry.id} className="admin-submission-log-row">
-                      <time dateTime={entry.submittedAt}>{logTimestampFormatter.format(new Date(entry.submittedAt))}</time>
-                      <span className={entry.isCorrect ? 'log-badge is-correct' : 'log-badge is-wrong'}>
-                        {entry.isCorrect ? 'CORRECT' : 'WRONG'}
-                      </span>
-                      <div className="log-user">
-                        <strong>{entry.username}</strong>
-                        <small>{entry.email} · {entry.ownerKey} · {entry.tokenPrefix ?? '-'} · {entry.ipAddress ?? '-'}</small>
+                  <>
+                    {filteredSubmissionLogs.slice(0, logDisplayLimit).map((entry) => (
+                      <div key={entry.id} className="admin-submission-log-row">
+                        <time dateTime={entry.submittedAt}>{logTimestampFormatter.format(new Date(entry.submittedAt))}</time>
+                        <span className={entry.isCorrect ? 'log-badge is-correct' : 'log-badge is-wrong'}>
+                          {entry.isCorrect ? 'CORRECT' : 'WRONG'}
+                        </span>
+                        <div className="log-user">
+                          <strong>{entry.username}</strong>
+                          <small>{entry.email} · {entry.ownerKey} · {entry.tokenPrefix ?? '-'} · {entry.ipAddress ?? '-'}</small>
+                        </div>
+                        <div className="log-challenge">
+                          <span>{entry.category}</span>
+                          <strong>{entry.challengeTitle}</strong>
+                        </div>
+                        <code className="log-submitted-flag">{entry.flag}</code>
                       </div>
-                      <div className="log-challenge">
-                        <span>{entry.category}</span>
-                        <strong>{entry.challengeTitle}</strong>
+                    ))}
+                    {filteredSubmissionLogs.length > logDisplayLimit && (
+                      <div className="admin-log-more">
+                        <button type="button" className="button button-ghost" onClick={() => setLogDisplayLimit((n) => n + 200)}>
+                          더 보기 ({logDisplayLimit} / {filteredSubmissionLogs.length})
+                        </button>
                       </div>
-                      <code className="log-submitted-flag">{entry.flag}</code>
-                    </div>
-                  ))
+                    )}
+                  </>
                 ) : (
                   <div className="admin-log-empty">조건에 맞는 문제 제출 로그가 없습니다.</div>
                 )}
@@ -1043,46 +1049,57 @@ export default function AdminDashboard({
                 <div className="admin-server-log-head">
                   <span>시각</span><span>IP</span><span>USER</span><span>STATUS</span><span>METHOD</span><span>문제 / 요청</span><span>UA</span>
                 </div>
-                {filteredInstanceLogs.length ? filteredInstanceLogs.map((entry) => {
-                  const isExpanded = expandedLogId === entry.id;
-                  const method = entry.method ?? entry.protocol.toUpperCase();
-                  const path = entry.path ?? '';
-                  const statusTone = entry.status >= 400 ? 'is-error' : entry.status >= 300 ? 'is-redirect' : 'is-ok';
-                  return (
-                    <div
-                      key={entry.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-expanded={isExpanded}
-                      className={isExpanded ? 'admin-server-log-row is-expanded' : 'admin-server-log-row'}
-                      onClick={() => setExpandedLogId(isExpanded ? null : entry.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setExpandedLogId(isExpanded ? null : entry.id);
-                        }
-                      }}
-                    >
-                      <time dateTime={entry.timestamp}>{logTimestampFormatter.format(new Date(entry.timestamp))}</time>
-                      <span className="log-ip-inline">{entry.ip}</span>
-                      <span className="log-actor-inline">{entry.owner}</span>
-                      <span className={`log-status-inline ${statusTone}`}>{entry.status}</span>
-                      <span className="log-method-inline">{method}</span>
-                      <code className="log-line-text">[{entry.challengeTitle}:{entry.port}] {path}</code>
-                      <span className="log-ua-inline">{entry.userAgent || '-'}</span>
-                      {isExpanded && (
-                        <div className="log-expanded-detail" onClick={(event) => event.stopPropagation()}>
-                          <div><strong>문제</strong><code>{entry.challengeTitle} · {entry.protocol.toUpperCase()} {entry.port}</code></div>
-                          <div><strong>METHOD</strong><code>{method}</code></div>
-                          <div><strong>요청</strong><code>{path || '-'}</code></div>
-                          <div><strong>UA</strong><code>{entry.userAgent || '-'}</code></div>
-                          <div><strong>소요 시간</strong><code>{entry.durationMs ?? 0}ms</code></div>
-                          {entry.params && Object.keys(entry.params).length > 0 && <div><strong>파라미터</strong><code>{JSON.stringify(entry.params)}</code></div>}
+                {filteredInstanceLogs.length ? (
+                  <>
+                    {filteredInstanceLogs.slice(0, logDisplayLimit).map((entry) => {
+                      const isExpanded = expandedLogId === entry.id;
+                      const method = entry.method ?? entry.protocol.toUpperCase();
+                      const path = entry.path ?? '';
+                      const statusTone = entry.status >= 400 ? 'is-error' : entry.status >= 300 ? 'is-redirect' : 'is-ok';
+                      return (
+                        <div
+                          key={entry.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          className={isExpanded ? 'admin-server-log-row is-expanded' : 'admin-server-log-row'}
+                          onClick={() => setExpandedLogId(isExpanded ? null : entry.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              setExpandedLogId(isExpanded ? null : entry.id);
+                            }
+                          }}
+                        >
+                          <time dateTime={entry.timestamp}>{logTimestampFormatter.format(new Date(entry.timestamp))}</time>
+                          <span className="log-ip-inline">{entry.ip}</span>
+                          <span className="log-actor-inline">{entry.owner}</span>
+                          <span className={`log-status-inline ${statusTone}`}>{entry.status}</span>
+                          <span className="log-method-inline">{method}</span>
+                          <code className="log-line-text">[{entry.challengeTitle}:{entry.port}] {path}</code>
+                          <span className="log-ua-inline">{entry.userAgent || '-'}</span>
+                          {isExpanded && (
+                            <div className="log-expanded-detail" onClick={(event) => event.stopPropagation()}>
+                              <div><strong>문제</strong><code>{entry.challengeTitle} · {entry.protocol.toUpperCase()} {entry.port}</code></div>
+                              <div><strong>METHOD</strong><code>{method}</code></div>
+                              <div><strong>요청</strong><code>{path || '-'}</code></div>
+                              <div><strong>UA</strong><code>{entry.userAgent || '-'}</code></div>
+                              <div><strong>소요 시간</strong><code>{entry.durationMs ?? 0}ms</code></div>
+                              {entry.params && Object.keys(entry.params).length > 0 && <div><strong>파라미터</strong><code>{JSON.stringify(entry.params)}</code></div>}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                }) : <div className="admin-log-empty">조건에 맞는 문제 서버 로그가 없습니다.</div>}
+                      );
+                    })}
+                    {filteredInstanceLogs.length > logDisplayLimit && (
+                      <div className="admin-log-more">
+                        <button type="button" className="button button-ghost" onClick={() => setLogDisplayLimit((n) => n + 200)}>
+                          더 보기 ({logDisplayLimit} / {filteredInstanceLogs.length})
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : <div className="admin-log-empty">조건에 맞는 문제 서버 로그가 없습니다.</div>}
               </div>
             )}
           </section>

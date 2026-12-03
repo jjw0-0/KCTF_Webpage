@@ -26,43 +26,6 @@ export default function NetworkBackground() {
   const mouseRef = useRef({ x: -1000, y: -1000 });
 
   useEffect(() => {
-    if (document.cookie.includes('kctf_ipv4=')) return;
-
-    let cancelled = false;
-    const syncClientIp = () => {
-      fetch('https://api4.ipify.org?format=json')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { ip?: string } | null) => {
-          if (!cancelled && data?.ip) {
-            return fetch('/api/client-ip', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ipv4: data.ip }),
-            });
-          }
-          return null;
-        })
-        .catch(() => null);
-    };
-
-    const idleWindow = window as unknown as {
-      requestIdleCallback?: typeof window.requestIdleCallback;
-      cancelIdleCallback?: typeof window.cancelIdleCallback;
-      setTimeout: typeof window.setTimeout;
-      clearTimeout: typeof window.clearTimeout;
-    };
-    const idleId = idleWindow.requestIdleCallback
-      ? idleWindow.requestIdleCallback(syncClientIp, { timeout: 3000 })
-      : idleWindow.setTimeout(syncClientIp, 1500);
-
-    return () => {
-      cancelled = true;
-      if (idleWindow.cancelIdleCallback) idleWindow.cancelIdleCallback(idleId);
-      else idleWindow.clearTimeout(idleId);
-    };
-  }, []);
-
-  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -137,9 +100,12 @@ export default function NetworkBackground() {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseleave', handleMouseLeave);
 
-    // 애니메이션 루프
-    const animate = () => {
+    // 애니메이션 루프 (dt 정규화로 고주사율 모니터에서도 일정한 속도 유지)
+    let lastTime = performance.now();
+    const animate = (now = performance.now()) => {
       if (!ctx || !canvas) return;
+      const dt = Math.min(2, Math.max(0.25, (now - lastTime) / 16.667));
+      lastTime = now;
 
       // 캔버스 초기화 (이전 프레임 지우기)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -181,16 +147,16 @@ export default function NetworkBackground() {
       // 파티클 업데이트 및 그리기
       particles.forEach((particle) => {
         // 펄스 업데이트
-        particle.pulse += particle.pulseSpeed;
+        particle.pulse += particle.pulseSpeed * dt;
         const pulseValue = Math.sin(particle.pulse) * 0.5 + 0.5; // 0~1 사이 값
 
         // 무작위 움직임
-        particle.vx += (Math.random() - 0.5) * 0.01;
-        particle.vy += (Math.random() - 0.5) * 0.01;
+        particle.vx += (Math.random() - 0.5) * 0.006 * dt;
+        particle.vy += (Math.random() - 0.5) * 0.006 * dt;
 
         // 위치 업데이트
-        particle.x += particle.vx;
-        particle.y += particle.vy;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
 
         // 경계 체크 및 반사
         if (particle.x < 0 || particle.x > canvas.width) {
@@ -204,7 +170,7 @@ export default function NetworkBackground() {
           particle.y = Math.max(0, Math.min(canvas.height, particle.y));
         }
 
-        // 마우스 인터랙션
+        // 마우스 인터랙션 (부드럽고 과하지 않은 반발력)
         const dx = mouseRef.current.x - particle.x;
         const dy = mouseRef.current.y - particle.y;
         const distanceSquared = dx * dx + dy * dy;
@@ -213,25 +179,24 @@ export default function NetworkBackground() {
           const dist = Math.sqrt(distanceSquared);
           const force = (mouseDistance - dist) / mouseDistance;  // 거리에 따른 힘
           const angle = Math.atan2(dy, dx);
-          // 마지막 곱하는 값: 마우스 영향력 조절
-          particle.vx -= Math.cos(angle) * force * 0.3;
-          particle.vy -= Math.sin(angle) * force * 0.3;
+          particle.vx -= Math.cos(angle) * force * 0.1 * dt;
+          particle.vy -= Math.sin(angle) * force * 0.1 * dt;
         }
 
         // 기본 속도로 복귀
-        // 마지막 곱하는 값(0.01): 복귀 속도 조절
-        particle.vx += (particle.baseVx - particle.vx) * 0.01;
-        particle.vy += (particle.baseVy - particle.vy) * 0.01;
+        particle.vx += (particle.baseVx - particle.vx) * 0.015 * dt;
+        particle.vy += (particle.baseVy - particle.vy) * 0.015 * dt;
 
         // 감쇠
-        particle.vx *= 0.99;
-        particle.vy *= 0.99;
+        const damping = Math.pow(0.985, dt);
+        particle.vx *= damping;
+        particle.vy *= damping;
 
         // 최대 속도 제한
         const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
-        if (speed > 1.5) {
-          particle.vx = (particle.vx / speed) * 1.5;
-          particle.vy = (particle.vy / speed) * 1.5;
+        if (speed > 0.85) {
+          particle.vx = (particle.vx / speed) * 0.85;
+          particle.vy = (particle.vy / speed) * 0.85;
         }
 
         // 재사용 가능한 스프라이트로 매 프레임 gradient를 다시 만들지 않는다.
@@ -257,10 +222,24 @@ export default function NetworkBackground() {
       animate();
     };
 
-    // 윈도우 리사이즈 핸들러
+    // 윈도우 리사이즈 핸들러 (스크롤 시 주소창 높이 변화 등으로 파티클이 초기화·순간이동하지 않도록 기존 좌표 유지)
+    let prevWidth = canvas.width;
+    let prevHeight = canvas.height;
     const handleResize = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      if (nextWidth === prevWidth && Math.abs(nextHeight - prevHeight) < 120) {
+        return;
+      }
+      const scaleX = prevWidth > 0 ? nextWidth / prevWidth : 1;
+      const scaleY = prevHeight > 0 ? nextHeight / prevHeight : 1;
       resizeCanvas();
-      initParticles();
+      particlesRef.current.forEach((p) => {
+        p.x = Math.max(0, Math.min(nextWidth, p.x * scaleX));
+        p.y = Math.max(0, Math.min(nextHeight, p.y * scaleY));
+      });
+      prevWidth = nextWidth;
+      prevHeight = nextHeight;
       if (reduceMotion) animate();
     };
 
@@ -269,6 +248,7 @@ export default function NetworkBackground() {
         if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
         animationFrameRef.current = null;
       } else if (!reduceMotion && animationFrameRef.current === null) {
+        lastTime = performance.now();
         animationFrameRef.current = requestAnimationFrame(animate);
       }
     };

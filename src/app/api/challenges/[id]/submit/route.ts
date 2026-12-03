@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
@@ -223,6 +224,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
         ipAddress,
       },
     });
+
+    revalidateTag('scoreboard', 'max');
 
     sendSolveNotice({ challenge: challenge.title, solver: owner.label, points: result.points, firstBlood: result.solves === 1 })
       .catch((error) => console.error('[discord]', error));

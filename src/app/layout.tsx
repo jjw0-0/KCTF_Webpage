@@ -4,7 +4,7 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Orbitron, Noto_Sans_KR } from 'next/font/google';
+import { Noto_Sans_KR } from 'next/font/google';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import NetworkBackground from '@/components/NetworkBackground';
@@ -28,13 +28,6 @@ const korean = Noto_Sans_KR({
   preload: false,
 });
 
-const display = Orbitron({
-  weight: ['700', '900'],
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-display',
-});
-
 export const metadata: Metadata = {
   title: {
     default: 'KCTF 2026 — K.knock',
@@ -53,7 +46,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} ${display.variable} antialiased`}>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} antialiased`}>
         <div className="app-shell">
           <ScrollToTop />
           <NetworkBackground />

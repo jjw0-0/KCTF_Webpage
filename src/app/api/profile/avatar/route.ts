@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
@@ -65,6 +65,7 @@ export async function POST(request: NextRequest) {
   await prisma.user.update({ where: { id: user.id }, data: { avatarData } });
   revalidatePath('/profile');
   revalidatePath('/scoreboard');
+  revalidateTag('scoreboard', 'max');
 
   recordServerLog({
     level: 'INFO',
@@ -91,6 +92,7 @@ export async function DELETE(request: NextRequest) {
   await prisma.user.update({ where: { id: user.id }, data: { avatarData: null } });
   revalidatePath('/profile');
   revalidatePath('/scoreboard');
+  revalidateTag('scoreboard', 'max');
 
   recordServerLog({
     level: 'INFO',

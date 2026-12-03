@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 import { ACTIVE_CTF_ID } from '@/lib/categories';
 import { getRemoteInstanceLogs } from '@/lib/instancer';
 import { prisma } from '@/lib/prisma';
@@ -360,10 +360,39 @@ type CaddyAccessLog = {
   resp_headers?: Record<string, string[]>;
 };
 
+async function readFileTail(filePath: string, maxBytes = 1_500_000): Promise<string> {
+  const handle = await open(filePath, 'r');
+  try {
+    const info = await handle.stat();
+    const size = info.size;
+    if (size === 0) return '';
+    const start = Math.max(0, size - maxBytes);
+    const length = size - start;
+    const buffer = Buffer.allocUnsafe(length);
+    const { bytesRead } = await handle.read(buffer, 0, length, start);
+    const text = buffer.subarray(0, bytesRead).toString('utf8');
+    if (start > 0) {
+      const firstNewline = text.indexOf('\n');
+      return firstNewline >= 0 ? text.slice(firstNewline + 1) : '';
+    }
+    return text;
+  } finally {
+    await handle.close();
+  }
+}
+
 async function loadProxyAccessLogs(auditLogs: ServerLogEntry[]): Promise<ServerLogEntry[]> {
   try {
-    const raw = await readFile(/* turbopackIgnore: true */ process.env.KCTF_ACCESS_LOG_PATH || '/var/log/kctf/access.jsonl', 'utf8');
+    const raw = await readFileTail(/* turbopackIgnore: true */ process.env.KCTF_ACCESS_LOG_PATH || '/var/log/kctf/access.jsonl');
     const expectedHost = process.env.NEXTAUTH_URL ? new URL(process.env.NEXTAUTH_URL).host : '';
+    const auditIndex = new Map<string, { entry: ServerLogEntry; time: number }[]>();
+    for (const entry of auditLogs) {
+      const key = `${entry.ip}|${entry.method ?? 'GET'}|${entry.path ?? '/'}`;
+      const list = auditIndex.get(key);
+      const item = { entry, time: new Date(entry.timestamp).getTime() };
+      if (list) list.push(item);
+      else auditIndex.set(key, [item]);
+    }
     const rows = raw.trim().split('\n').slice(-2000).flatMap((line) => {
       try { return [JSON.parse(line) as CaddyAccessLog]; } catch { return []; }
     }).filter((row) => !expectedHost || row.request?.host === expectedHost);
@@ -373,8 +402,8 @@ async function loadProxyAccessLogs(auditLogs: ServerLogEntry[]): Promise<ServerL
       const method = row.request?.method ?? 'GET';
       const path = row.request?.uri ?? '/';
       const time = new Date(timestamp).getTime();
-      const matched = auditLogs.find((entry) => entry.ip === ip && entry.method === method
-        && entry.path === path && Math.abs(new Date(entry.timestamp).getTime() - time) < 5_000);
+      const candidates = auditIndex.get(`${ip}|${method}|${path}`);
+      const matched = candidates?.find((c) => Math.abs(c.time - time) < 5_000)?.entry;
       const encodedActor = row.actor ?? row.resp_headers?.['X-Kctf-Actor']?.[0];
       let actor = matched?.actor ?? 'anonymous';
       try { actor = encodedActor ? decodeURIComponent(encodedActor) : actor; } catch {}

@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { ACTIVE_CTF_ID } from '@/lib/categories';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
@@ -191,7 +192,7 @@ export type ScoreHistoryEvent = {
   solvedAt: Date;
 };
 
-export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   const ctf = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
   if (ctf?.mode === 'TEAM') {
     const scores = await prisma.solve.groupBy({
@@ -209,22 +210,33 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
         members: {
           orderBy: [{ isLeader: 'desc' }, { joinedAt: 'asc' }],
           take: 1,
-          select: { user: { select: { id: true, avatarData: true, updatedAt: true } } },
+          select: { userId: true },
         },
       },
     });
+    const leaderIds = teams
+      .map((team) => team.members[0]?.userId)
+      .filter((id): id is string => Boolean(id));
+    const leaderAvatars = leaderIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: leaderIds }, avatarData: { not: null } },
+          select: { id: true, updatedAt: true },
+        })
+      : [];
+    const leaderAvatarMap = new Map(leaderAvatars.map((u) => [u.id, u.updatedAt.getTime()]));
     const teamMap = new Map(teams.map((team) => [team.id, team]));
     return scores.map((score, index) => {
       const teamId = score.ownerKey.replace(/^team:/, '');
       const team = teamMap.get(teamId);
-      const leader = team?.members[0]?.user;
+      const leaderId = team?.members[0]?.userId;
+      const avatarVersion = leaderId ? leaderAvatarMap.get(leaderId) : undefined;
       return {
         rank: index + 1,
         userId: score.ownerKey,
         name: team?.name ?? 'unknown',
         profileUrl: `/teams/${teamId}`,
-        avatarUrl: leader?.avatarData
-          ? `/api/users/${leader.id}/avatar?v=${leader.updatedAt.getTime()}`
+        avatarUrl: leaderId && avatarVersion !== undefined
+          ? `/api/users/${leaderId}/avatar?v=${avatarVersion}`
           : undefined,
         score: score._sum.points ?? 0,
         solved: score._count.id,
@@ -273,7 +285,13 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   });
 }
 
-export async function getScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
+export const getLeaderboard = unstable_cache(
+  fetchLeaderboard,
+  ['kctf-leaderboard', ACTIVE_CTF_ID],
+  { revalidate: 8, tags: ['scoreboard'] },
+);
+
+async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
   if (!userIds.length) return [];
   if (userIds[0]?.startsWith('team:')) {
     const solves = await prisma.solve.findMany({
@@ -295,3 +313,9 @@ export async function getScoreHistory(userIds: string[]): Promise<ScoreHistoryEv
     solvedAt: solve.solvedAt,
   }));
 }
+
+export const getScoreHistory = unstable_cache(
+  fetchScoreHistory,
+  ['kctf-score-history', ACTIVE_CTF_ID],
+  { revalidate: 8, tags: ['scoreboard'] },
+);

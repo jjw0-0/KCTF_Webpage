@@ -17,6 +17,37 @@ export default function ProfileAvatar({ avatarData, initials }: ProfileAvatarPro
   const [busy, setBusy] = useState(false);
   const { confirm, confirmation } = useConfirmDialog();
 
+  const compressAvatar = async (file: File): Promise<File> => {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = Math.min(256, Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        bitmap.close();
+        return file;
+      }
+      // Center-crop to square for crisp circular/square avatar display
+      const srcSize = Math.min(bitmap.width, bitmap.height);
+      const sx = (bitmap.width - srcSize) / 2;
+      const sy = (bitmap.height - srcSize) / 2;
+      ctx.drawImage(bitmap, sx, sy, srcSize, srcSize, 0, 0, size, size);
+      bitmap.close();
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((result) => resolve(result), 'image/webp', 0.86),
+      );
+      if (blob && blob.size > 0 && blob.size < file.size) {
+        return new File([blob], 'avatar.webp', { type: 'image/webp' });
+      }
+      return file;
+    } catch {
+      return file;
+    }
+  };
+
   const uploadAvatar = async (file?: File) => {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
@@ -26,8 +57,9 @@ export default function ProfileAvatar({ avatarData, initials }: ProfileAvatarPro
     }
     setBusy(true);
     setStatus('업로드 중…');
+    const optimized = await compressAvatar(file);
     const form = new FormData();
-    form.set('file', file);
+    form.set('file', optimized);
     try {
       const response = await fetch('/api/profile/avatar', { method: 'POST', body: form });
       const payload = await response.json();
