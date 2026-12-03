@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assertRegistrationOpen, isBarunApproved, isRegistrationApproved, resolveNickname, type RegistrationPolicy } from '../src/lib/registration-policy.ts';
 import { KguAuthenticationAdapter } from '../src/lib/auth-adapters.ts';
-import { getAuthProvider } from '../src/lib/auth-provider.ts';
+import { getAdminStudentIds, getAuthProvider, isConfiguredAdminStudentId } from '../src/lib/auth-provider.ts';
 
 const policy: RegistrationPolicy = { enabled: true, startsAt: new Date('2026-12-01T00:00:00Z'), endsAt: new Date('2026-12-10T00:00:00Z'), approval: 'NONE', programId: null };
 test('registration accepts the start boundary and rejects the end boundary and disabled policy', () => {
@@ -67,4 +67,12 @@ test('school adapter discards unrelated profile data and reports safe upstream e
   await assert.rejects(() => new KguAuthenticationAdapter('http://fixture.invalid', failure).authenticate(credentials), (error: Error) => !error.message.includes(credentials.password) && /연결/.test(error.message));
   const unrecognized: typeof fetch = async () => Response.json({ phonenumber: 'sensitive' });
   await assert.rejects(() => new KguAuthenticationAdapter('http://fixture.invalid', unrecognized).authenticate(credentials), /이름/);
+});
+test('configured admin student IDs are parsed and validated strictly', () => {
+  const raw = ' 202312345 , 202456789, invalid, 1234567, 1234567890123 ';
+  assert.deepEqual([...getAdminStudentIds(raw)], ['202312345', '202456789']);
+  assert.equal(isConfiguredAdminStudentId('202312345', raw), true);
+  assert.equal(isConfiguredAdminStudentId('202456789', raw), true);
+  assert.equal(isConfiguredAdminStudentId('202500001', raw), false);
+  assert.equal(isConfiguredAdminStudentId('202312345', ''), false);
 });

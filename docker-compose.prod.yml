@@ -29,6 +29,7 @@ services:
     environment:
       NODE_ENV: production
       AUTH_PROVIDER: ${AUTH_PROVIDER:-kgu}
+      ADMIN_STUDENT_IDS: ${ADMIN_STUDENT_IDS:-}
       KGU_API_URL: http://kgu-auth:8000
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       NEXTAUTH_URL: https://${DOMAIN:-ctf.kknock.org}
@@ -148,6 +149,7 @@ services:
     profiles: ["tools"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ADMIN_STUDENT_IDS: ${ADMIN_STUDENT_IDS:-}
     command: ["npx", "prisma", "migrate", "deploy"]
     depends_on:
       postgres:

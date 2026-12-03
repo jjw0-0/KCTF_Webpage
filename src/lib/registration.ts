@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getAuthProvider } from '@/lib/auth-provider';
+import { getAuthProvider, isConfiguredAdminStudentId } from '@/lib/auth-provider';
 import { assertRegistrationOpen, isBarunApproved, RegistrationError, registrationStatusCopy, resolveNickname } from '@/lib/registration-policy';
 import { issueToken } from '@/lib/ownership';
 
@@ -31,8 +31,26 @@ async function createTicket(tx: Prisma.TransactionClient, studentId: string, rea
 export async function admitSchoolIdentity(identity: { studentId: string; realName: string }, checkedPolicyVersion: Date, barunApproved: boolean) {
   return withRegistrationLock(async (tx) => {
     const settings = await tx.registrationSettings.findUniqueOrThrow({ where: { id: 'default' } });
+    const configuredAdmin = isConfiguredAdminStudentId(identity.studentId);
     const user = await tx.user.findUnique({ where: { studentId: identity.studentId }, include: { registration: true } });
     const existing = await tx.registrationApplication.findUnique({ where: { studentId: identity.studentId } });
+    if (configuredAdmin) {
+      if (user) {
+        if (user.role !== 'ADMIN') await tx.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+        await tx.registrationApplication.upsert({
+          where: { studentId: identity.studentId },
+          create: { studentId: identity.studentId, realName: identity.realName, userId: user.id, status: 'APPROVED' },
+          update: { realName: identity.realName, userId: user.id, status: 'APPROVED' },
+        });
+        return { next: 'login' as const, ticket: await createTicket(tx, identity.studentId, identity.realName, user.id) };
+      }
+      await tx.registrationApplication.upsert({
+        where: { studentId: identity.studentId },
+        create: { studentId: identity.studentId, realName: identity.realName, status: 'APPROVED' },
+        update: { realName: identity.realName, status: 'APPROVED' },
+      });
+      return { next: 'nickname' as const, ticket: await createTicket(tx, identity.studentId, identity.realName, null) };
+    }
     if (existing?.status === 'REJECTED' || existing?.status === 'REVOKED') throw new RegistrationError(registrationStatusCopy[existing.status]);
     if (user && existing?.status === 'APPROVED') {
       return { next: 'login' as const, ticket: await createTicket(tx, identity.studentId, identity.realName, user.id) };
@@ -56,6 +74,7 @@ export async function admitSchoolIdentity(identity: { studentId: string; realNam
 }
 
 export async function needsBarunCheck(studentId: string, settings: Awaited<ReturnType<typeof getRegistrationSettings>>) {
+  if (isConfiguredAdminStudentId(studentId)) return false;
   if (settings.approval !== 'AUTO' || !settings.programId) return false;
   const [existing, exempt] = await Promise.all([
     prisma.registrationApplication.findUnique({ where: { studentId } }),
@@ -78,13 +97,23 @@ export async function completeSchoolRegistration(token: string, nickname: string
     const ticket = await tx.schoolLoginTicket.findUnique({ where: { tokenHash: ticketHash(token) } });
     if (!ticket || ticket.userId || ticket.expiresAt <= new Date()) throw new RegistrationError('인증이 만료되었습니다. 다시 로그인해 주세요.', 401);
     const settings = await tx.registrationSettings.findUniqueOrThrow({ where: { id: 'default' } });
-    assertRegistrationOpen(settings, 'kgu');
+    const configuredAdmin = isConfiguredAdminStudentId(ticket.studentId);
+    if (!configuredAdmin) assertRegistrationOpen(settings, 'kgu');
     const application = await tx.registrationApplication.findUnique({ where: { studentId: ticket.studentId } });
     if (application?.status !== 'APPROVED') throw new RegistrationError('가입 승인이 필요합니다. 다시 로그인해 주세요.');
     const username = resolveNickname(nickname, ticket.realName);
     if (await tx.user.findUnique({ where: { username } })) throw new RegistrationError('이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.', 409);
     const personal = issueToken('personal');
-    const user = await tx.user.create({ data: { username, studentId: ticket.studentId, realName: ticket.realName, accessTokenHash: personal.hash, accessTokenPrefix: personal.prefix } });
+    const user = await tx.user.create({
+      data: {
+        username,
+        studentId: ticket.studentId,
+        realName: ticket.realName,
+        role: configuredAdmin ? 'ADMIN' : 'USER',
+        accessTokenHash: personal.hash,
+        accessTokenPrefix: personal.prefix,
+      },
+    });
     await tx.registrationApplication.update({ where: { id: application.id }, data: { userId: user.id } });
     await tx.schoolLoginTicket.delete({ where: { id: ticket.id } });
     return createTicket(tx, ticket.studentId, ticket.realName, user.id);

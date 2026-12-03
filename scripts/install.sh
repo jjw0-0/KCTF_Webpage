@@ -4,8 +4,13 @@ set -eu
 cd "$(dirname "$0")/.."
 
 domain=${1:-}
+admin_student_ids=${2:-${ADMIN_STUDENT_IDS:-}}
 if [ -z "$domain" ] || ! printf '%s' "$domain" | grep -Eq '^[A-Za-z0-9.-]+$'; then
-  printf 'Usage: %s ctf.example.com\n' "$0" >&2
+  printf 'Usage: %s ctf.example.com [admin_student_ids]\n' "$0" >&2
+  exit 1
+fi
+if [ -n "$admin_student_ids" ] && ! printf '%s' "$admin_student_ids" | grep -Eq '^[0-9, ]+$'; then
+  printf 'ADMIN_STUDENT_IDS must be comma-separated student IDs.\n' >&2
   exit 1
 fi
 
@@ -24,6 +29,7 @@ if [ ! -e "$env_file" ]; then
   printf '%s\n' \
     "DOMAIN=$domain" \
     'AUTH_PROVIDER=kgu' \
+    "ADMIN_STUDENT_IDS=$admin_student_ids" \
     'POSTGRES_USER=kctf' \
     "POSTGRES_PASSWORD=$postgres_password" \
     'POSTGRES_DB=kctf' \
