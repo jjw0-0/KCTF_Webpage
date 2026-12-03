@@ -1432,7 +1432,7 @@ html { scrollbar-gutter: stable; }
   .ui-select-trigger:hover:not(:disabled),
   .ui-select-trigger[aria-expanded="true"] { background: var(--panel-raised); }
 
-  .auth-panel { background: linear-gradient(145deg, rgba(230, 237, 233, .98), rgba(216, 227, 221, .97)); box-shadow: 0 28px 90px rgba(18, 47, 33, .22); }
+  .auth-panel { border-color: var(--line); background: var(--panel); box-shadow: 0 22px 60px rgba(18, 47, 33, .12), inset 0 1px rgba(255, 255, 255, .9); }
   .auth-field label { color: #42564c; }
   .auth-field input { background: #ffffff; color: #0d2117; }
   .auth-field input::placeholder { color: #667b70; }
