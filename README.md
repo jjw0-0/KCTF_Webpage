@@ -2,13 +2,15 @@
 
 [English](README.en.md) · [운영 가이드](docs/operations.md) · [기여 안내](CONTRIBUTING.md)
 
-경기대학교 정보보안 동아리 K.knock에서 운영하는 CTF 플랫폼입니다. 문제 관리, 개인전/팀전 점수판, 참가자별 Docker 인스턴스 배포를 제공합니다.
+경기대학교 정보보안 동아리 K.knock에서 운영하는 CTF 플랫폼입니다.  
+문제 관리, 개인전/팀전 점수판, 참가자별 Docker 인스턴스 배포를 제공합니다.
 
 ## 설치 및 실행
 
 ### 운영 서버
 
-Docker Engine, Docker Compose, OpenSSL과 서버를 가리키는 도메인이 필요합니다. 방화벽에서 80/443 포트와 `config/instancer.env`에 설정한 인스턴스 포트 범위를 열어둡니다.
+Docker Engine, Docker Compose, OpenSSL과 서버를 가리키는 도메인이 필요합니다.  
+방화벽에서 80/443 포트와 `config/instancer.env`에 설정한 인스턴스 포트 범위를 열어둡니다.
 
 ```bash
 git clone https://github.com/jjw0-0/KCTF_Webpage.git
@@ -16,7 +18,8 @@ cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com
 ```
 
-처음 실행하면 `.env.prod.local`에 비밀값을 생성하고 DB 마이그레이션과 시드를 적용한 뒤 서비스와 Caddy를 띄웁니다. 초기 관리자 계정은 `.env.prod.local`을 새로 만들 때 한 번만 출력되니 따로 보관해 두세요.
+처음 실행하면 `.env.prod.local`에 비밀값을 생성하고 DB 마이그레이션과 시드를 적용한 뒤 서비스와 Caddy를 띄웁니다.  
+초기 관리자 계정은 `.env.prod.local`을 새로 만들 때 한 번만 출력되니 따로 보관해 두세요.
 
 설치가 끝나면 아래 순서대로 세팅하면 됩니다.
 
@@ -40,7 +43,8 @@ docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 
 ### 로컬 개발
 
-Node.js 22 LTS(22.12 이상), npm 10+, PostgreSQL이 필요합니다. `.env.example`을 `.env`로 복사해 DB 정보를 맞춘 뒤 실행합니다.
+Node.js 22 LTS(22.12 이상), npm 10+, PostgreSQL이 필요합니다.  
+`.env.example`을 `.env`로 복사해 DB 정보를 맞춘 뒤 실행합니다.
 
 ```bash
 npm ci
