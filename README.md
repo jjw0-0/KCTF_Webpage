@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[English](README.en.md) · [운영 가이드](docs/operations.md) · [기여 안내](CONTRIBUTING.md) · [UI 결정 기록](docs/ui-polish.md) · [공개 정책 준비](docs/policy-setup.md)
+[English](README.en.md) · [운영 가이드](docs/operations.md) · [기여 안내](CONTRIBUTING.md)
 
 경기대학교 정보보안 동아리 **K.knock**의 CTF 플랫폼입니다. 문제 게시와 제출, 개인전·팀전 점수판, 관리자 운영 화면, 참가자별 또는 팀별 격리 Docker 인스턴스를 지원합니다.
 
@@ -78,8 +78,6 @@ npm run dev
 - [운영 가이드](docs/operations.md) — 환경변수, 방화벽·포트, 기존 proxy 연동, 배포 및 점검
 - [리버스 프록시 예시](examples/reverse-proxy/README.md) — 호스트 Caddy / Nginx 템플릿 및 로그 권한 설정
 - [기여 안내](CONTRIBUTING.md) — 개발 확인 명령과 변경 제안 방법
-- [UI 결정 기록](docs/ui-polish.md) — 문제 보드의 접근성, 동작, 모션 기준
-- [공개 정책 준비](docs/policy-setup.md) — 라이선스 결정, 보안 신고 채널, 배포 승인 설정
 
 ## 라이선스
 

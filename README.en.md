@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md) · [UI decisions](docs/ui-polish.md) · [Policy setup](docs/policy-setup.md)
+[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md)
 
 The CTF platform operated by **K.knock**, the information security club at Kyonggi University. It supports challenges and submissions, individual and team scoreboards, an administrator console, and isolated per-user or per-team Docker instances.
 
@@ -78,8 +78,6 @@ Challenge cards use **PTS** and **SOLVERS**; detail views use **Author** and **I
 - [Operations](docs/operations.md) — environment, firewalls/ports, existing proxy setup, deploys, and checks
 - [Reverse proxy examples](examples/reverse-proxy/README.md) — host Caddy / Nginx templates and access log permissions
 - [Contributing](CONTRIBUTING.md) — development checks and proposing changes
-- [UI decisions](docs/ui-polish.md) — challenge board accessibility, navigation, and motion
-- [Policy setup](docs/policy-setup.md) — license decision, security reporting, and deployment approval settings
 
 ## License
 
