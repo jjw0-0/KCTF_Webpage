@@ -171,7 +171,7 @@ export default function ScoreHistoryChart({
 
   return (
     <section className="score-history" aria-label="점수 변화">
-      <div className="score-chart-wrap">
+      <div className="score-chart-wrap" tabIndex={0} role="region" aria-label="점수 변화 그래프">
         <svg
           className="score-chart"
           viewBox="0 0 1000 320"

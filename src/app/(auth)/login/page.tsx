@@ -23,6 +23,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const destination = safeCallbackUrl(callbackUrl);
   if (session?.user) redirect(destination);
 
+  const redirectNotice = callbackUrl
+    ? destination.startsWith('/challenges') || destination.startsWith('/ctf')
+      ? '문제를 확인하려면 로그인해 주세요.'
+      : '계속하려면 로그인해 주세요.'
+    : null;
+
   return (
     <PageLayout>
       <main id="main-content" className="auth-main" tabIndex={-1}>
@@ -30,6 +36,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <header className="auth-heading">
             <p className="eyebrow">KCTF 2026 / LOGIN</p>
             <h1>로그인</h1>
+            {redirectNotice && <p>{redirectNotice}</p>}
           </header>
           <LoginForm callbackUrl={destination} />
         </section>
