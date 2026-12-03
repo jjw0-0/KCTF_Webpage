@@ -5,6 +5,10 @@ import { formatActor, recordServerLog } from '@/lib/admin-logs';
 import { prisma } from '@/lib/prisma';
 import { issueToken } from '@/lib/ownership';
 import { consumeRateLimit, getRateLimitAddress, rateLimitHeaders } from '@/lib/rate-limit';
+import { getAuthProvider } from '@/lib/auth-provider';
+import { withRegistrationLock } from '@/lib/registration';
+import { assertRegistrationOpen } from '@/lib/registration-policy';
+import { registrationErrorResponse } from '@/lib/registration-http';
 
 const registerSchema = z.object({
   username: z.string().trim().min(2).max(24).regex(/^[a-zA-Z0-9_-]+$/),
@@ -13,6 +17,7 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (getAuthProvider() !== 'local') return NextResponse.json({ error: '학교 계정으로 로그인하면 가입할 수 있습니다.' }, { status: 403 });
   const clientAddress = getRateLimitAddress(request.headers);
   const limit = consumeRateLimit(`register:${clientAddress}`, 5, 10 * 60_000);
   if (!limit.allowed) {
@@ -83,10 +88,25 @@ export async function POST(request: NextRequest) {
 
   const passwordHash = await bcrypt.hash(password, 12);
   const accessToken = issueToken('personal');
-  const user = await prisma.user.create({
-    data: { username, email, passwordHash, accessTokenHash: accessToken.hash, accessTokenPrefix: accessToken.prefix },
-    select: { id: true, instancerId: true, username: true, email: true, role: true },
-  });
+  let user;
+  let registrationStatus: 'APPROVED' | 'PENDING' = 'APPROVED';
+  try {
+    user = await withRegistrationLock(async (tx) => {
+      const settings = await tx.registrationSettings.findUniqueOrThrow({ where: { id: 'default' } });
+      assertRegistrationOpen(settings, 'local');
+      registrationStatus = settings.approval === 'MANUAL' ? 'PENDING' : 'APPROVED';
+      return tx.user.create({
+        data: { username, email, passwordHash, accessTokenHash: accessToken.hash, accessTokenPrefix: accessToken.prefix,
+          registration: { create: { status: registrationStatus } } },
+        select: { id: true, instancerId: true, username: true, email: true, role: true },
+      });
+    });
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      return NextResponse.json({ error: '이미 사용 중인 이메일 또는 닉네임입니다.' }, { status: 409 });
+    }
+    return registrationErrorResponse(error);
+  }
 
   const actor = formatActor(user);
   recordServerLog({
@@ -108,5 +128,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return NextResponse.json({ user }, { status: 201, headers: rateLimitHeaders(limit) });
+  return NextResponse.json({ user, registrationStatus }, { status: 201, headers: rateLimitHeaders(limit) });
 }

@@ -2,8 +2,10 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import PageLayout from '@/components/PageLayout';
 import RegisterForm from './RegisterForm';
+import { getAuthProvider } from '@/lib/auth-provider';
 
 export default async function RegisterPage() {
+  if (getAuthProvider() === 'kgu') redirect('/login');
   if ((await auth())?.user) redirect('/challenges');
 
   return (
