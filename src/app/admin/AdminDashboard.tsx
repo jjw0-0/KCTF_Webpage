@@ -9,8 +9,10 @@ import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
 import AdminUsers from './AdminUsers';
+import AdminRegistration from './AdminRegistration';
+import type { AdminRegistrationPayload } from '@/lib/admin-registration';
 
-type NavItem = 'event' | 'users' | 'categories' | 'challenges' | 'logs';
+type NavItem = 'event' | 'users' | 'registration' | 'categories' | 'challenges' | 'logs';
 type Users = Awaited<ReturnType<typeof import('@/lib/admin-users').getAdminUsers>>;
 type ChallengeForm = {
   title: string;
@@ -34,6 +36,7 @@ type ChallengeForm = {
 const navItems: { id: NavItem; label: string }[] = [
   { id: 'event', label: 'CTF 관리' },
   { id: 'users', label: '사용자 관리' },
+  { id: 'registration', label: '가입 관리' },
   { id: 'categories', label: '카테고리 관리' },
   { id: 'challenges', label: '문제 관리' },
   { id: 'logs', label: '로그' },
@@ -63,6 +66,7 @@ function emptyChallenge(categoryId = ''): ChallengeForm {
 const headings: Record<NavItem, [string, string]> = {
   event: ['대회 일정', '참가자 화면과 문제 제출에 적용되는 운영 시간을 설정합니다.'],
   users: ['사용자 관리', '참가자 역할과 사용자·팀 목록을 관리합니다.'],
+  registration: ['가입 관리', '가입 신청과 승인, 가입 기간 및 학번 수동 등록을 관리합니다.'],
   categories: ['카테고리 관리', '문제 목록의 분류와 노출 순서를 관리합니다.'],
   challenges: ['문제 관리', '문제 내용, 접속 방식, 플래그와 첨부파일을 관리합니다.'],
   logs: ['로그', 'HTTP 요청, 플래그 제출, 문제 서버 요청을 확인합니다.'],
@@ -94,6 +98,7 @@ export default function AdminDashboard({
   initialSchedule,
   initialLogs,
   initialUsers,
+  initialRegistration,
   currentAdminId,
 }: {
   initialCategories: Category[];
@@ -101,6 +106,7 @@ export default function AdminDashboard({
   initialSchedule: CtfSchedule;
   initialLogs: AdminLogsPayload;
   initialUsers: Users;
+  initialRegistration: AdminRegistrationPayload;
   currentAdminId: string;
 }) {
   const [categories, setCategories] = useState(initialCategories);
@@ -664,6 +670,7 @@ export default function AdminDashboard({
         )}
 
         {activeNav === 'users' && <AdminUsers users={initialUsers.users} teams={initialUsers.teams} currentAdminId={currentAdminId} />}
+        {activeNav === 'registration' && <AdminRegistration initialData={initialRegistration} />}
 
         {activeNav === 'challenges' && (
           <section ref={challengeEditorRef} className="admin-panel challenge-admin-panel">
