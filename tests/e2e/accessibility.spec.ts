@@ -151,8 +151,8 @@ test('admin editor controls follow the active theme after switching both ways', 
     }
     const field = page.locator('.challenge-admin-form input[type="number"]').first();
     await expect(field).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(7, 12, 10)');
-    await expect(field).toHaveCSS('color', theme === 'light' ? 'rgb(32, 39, 51)' : 'rgb(237, 243, 240)');
-    await expect(page.locator('.scoring-mode-options label').nth(1).locator('strong')).toHaveCSS('color', theme === 'light' ? 'rgb(32, 39, 51)' : 'rgb(237, 243, 240)');
+    await expect(field).toHaveCSS('color', theme === 'light' ? 'rgb(15, 36, 27)' : 'rgb(237, 243, 240)');
+    await expect(page.locator('.scoring-mode-options label').nth(1).locator('strong')).toHaveCSS('color', theme === 'light' ? 'rgb(15, 36, 27)' : 'rgb(237, 243, 240)');
     await expect(page.locator('.challenge-admin-table button.danger').first()).toHaveCSS('color', theme === 'light' ? 'rgb(158, 52, 57)' : 'rgb(193, 123, 128)');
   }
 });

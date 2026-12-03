@@ -777,7 +777,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
   .event-schedule-note, .event-admin-form .challenge-form-actions { grid-column: auto; }
   .challenge-form-actions, .challenge-admin-table article { align-items: flex-start; flex-direction: column; }
   .challenge-form-actions > div { width: 100%; }
-  .challenge-form-actions .button { flex: 1; }
+  .challenge-form-actions .button, .challenge-form-actions button, .challenge-editor-close { flex: 1; min-height: 44px; }
   .challenge-list-title-line { align-items: flex-start; flex-direction: column; gap: 8px; }
   .challenge-list-actions { align-self: stretch; }
   .challenge-list-actions button, .challenge-admin-table button { flex: 1; min-height: 44px; }
