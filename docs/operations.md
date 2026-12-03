@@ -10,7 +10,7 @@ Point a domain at the host, install Docker Engine, Docker Compose, and OpenSSL (
 ./scripts/install.sh ctf.example.com
 ```
 
-The installer creates `.env.prod.local` with owner-only permissions if absent, builds the images, runs Prisma migrations and seed, starts PostgreSQL, instancer and app, then starts Caddy. It prints the initial administrator credentials only when it creates the environment file. On later runs it reuses the existing file; check that file's permissions yourself if it was created manually. Store the credentials securely and establish a credential rotation procedure before handing the service to operators; the current UI has no password change flow. Back up `.env.prod.local`; losing its secrets can invalidate sessions and affect instance access.
+The installer creates `.env.prod.local` with owner-only permissions if absent, builds the images, runs Prisma migrations and seed, starts PostgreSQL, instancer and app, then starts Caddy. New environment files use `AUTH_PROVIDER=kgu`. Neither the installer nor seed creates or promotes administrator accounts. Initial administrator assignment and promotion remain a separate decision; a fresh installation does not automatically grant anyone administrative access. On later runs the installer reuses the existing file; check its permissions yourself if it was created manually. Back up `.env.prod.local`; losing its secrets can invalidate sessions and affect instance access.
 
 The seed creates the initial `KCTF 2026` event and default categories only when that event does not exist. Confirm its schedule and competition mode in the administrator UI before opening registration or challenges.
 
@@ -39,7 +39,7 @@ For instance challenges, the deployment ZIP must contain a root `Dockerfile` or 
 
 ## Existing reverse proxy
 
-To use a host-managed proxy, create `.env.prod.local` yourself before running the deploy script. Set `DOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, and `INSTANCER_PUBLIC_HOST` to production values. Set `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_INITIAL_PASSWORD` if the seed should create the first administrator. Generate distinct secrets with `openssl rand -hex 32`, restrict the file to the deploy user (`chmod 600 .env.prod.local`), and keep a secure copy. Do not copy the development passwords from `.env.example`. Then run:
+To use a host-managed proxy, create `.env.prod.local` yourself before running the deploy script. Set `DOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, and `INSTANCER_PUBLIC_HOST` to production values. Authentication defaults to `kgu`; set `AUTH_PROVIDER=local` explicitly for email/password accounts. The former `ADMIN_EMAIL`, `ADMIN_USERNAME`, and `ADMIN_INITIAL_PASSWORD` settings are no longer used. Generate distinct secrets with `openssl rand -hex 32`, restrict the file to the deploy user (`chmod 600 .env.prod.local`), and keep a secure copy. Do not copy the development passwords from `.env.example`. Then run:
 
 ```bash
 ./scripts/deploy-prod.sh
@@ -88,7 +88,11 @@ In **가입 관리**, configure registration dates (blank means no limit), enabl
 
 School passwords remain in request memory only. The app discards phone/department and other school profile fields, stores student ID/name, and hands first-time users an HttpOnly, SameSite, ten-minute onboarding cookie. Login tickets are stored hashed and consumed once. Rejected/revoked requests cannot self-approve by logging in again. Approval and policy are checked again when the nickname is submitted, including during concurrent administrator changes. No real school credentials are needed for automated tests.
 
-Switching authentication providers does not delete or merge identities. KGU accounts have no local password or invented email address. Administrators continue using their local credentials via `/login?admin=1`. When moving a stored AUTO policy to local authentication, existing users keep access while new registration stays blocked until an operator saves NONE or MANUAL in 가입 관리.
+Authentication defaults to `kgu` when `AUTH_PROVIDER` is unset in either the app or Compose. Administrators and participants use the same registration and login flow, including approval checks; only `role` distinguishes permissions. There is no administrator login link or password bypass, and `?admin=1` does not change authentication. KGU accounts have no local password or invented email address. Initial administrator assignment and promotion remain a separate decision.
+
+Switching providers preserves existing accounts, roles, password hashes and competition data without deleting or merging identities. Existing local accounts, including administrators, cannot use email/password in KGU mode; they can still authenticate when `AUTH_PROVIDER=local` is explicitly selected. This change does not migrate or assign school identities. When moving a stored AUTO policy to local authentication, existing users keep access while new registration stays blocked until an operator saves NONE or MANUAL in 가입 관리.
+
+Edit the nickname with the pencil beside it on the profile. The input receives focus automatically; check/Enter saves, cancel/Escape discards changes. Saving updates the displayed name immediately. Failed saves restore the previous name and show an error; successful saves refresh the session/header and invalidate the scoreboard cache through the existing nickname API. First-time school nickname setup remains, with guidance pointing users to the profile for later changes.
 
 Run the browser suites against the isolated test DB described in CONTRIBUTING:
 

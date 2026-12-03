@@ -19,11 +19,11 @@ cd KCTF_Webpage
 ```
 
 On first run, this generates secrets in `.env.prod.local`, applies DB migrations and seed data, and starts the services with Caddy.
-The initial admin credentials are printed only once when `.env.prod.local` is created—save them somewhere safe.
+School authentication (`kgu`) is the default. No separate administrator account is created; initial administrator assignment and promotion remain a separate decision.
 
 After installation, complete the initial setup in order:
 
-1. Sign in at `/admin` with the printed admin account
+1. Sign in normally with an existing account that has `role=ADMIN`, then open `/admin`
 2. Configure the event name, schedule, and mode (individual/team)
 3. Add categories and challenges
 
@@ -44,7 +44,7 @@ docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 ### Local development
 
 Requires Node.js 22 LTS (22.12+), npm 10+, and PostgreSQL.
-Copy `.env.example` to `.env`, configure your DB settings, and run:
+Copy `.env.example` to `.env`, configure your DB settings, and run. Set `AUTH_PROVIDER=local` explicitly for email/password development; default school authentication uses the Compose stack below.
 
 ```bash
 npm ci
@@ -58,9 +58,11 @@ To run the instancer as well, set the instancer address in `.env` and run `docke
 
 ## Authentication and registration
 
-Set `AUTH_PROVIDER=local|kgu` in `.env` (`.env.prod.local` for production) and restart the app. The default `local` provider retains email/password registration and login. `kgu` uses a student ID and school account password, then asks approved first-time users to choose a nickname. A blank nickname uses the verified name; duplicates require another nickname. Users can change it under **Profile → Settings**.
+Set `AUTH_PROVIDER=local|kgu` in `.env` (`.env.prod.local` for production) and restart the app. When unset, `kgu` is the default: users sign in with their student ID and school account password, then approved first-time users choose a nickname. A blank nickname uses the verified name; duplicates require another nickname. Email/password registration and login are available only with explicit `AUTH_PROVIDER=local`.
 
-Administrators retain email/password login in both modes; use the administrator login link below the school login form. **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval is available only in school mode and requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
+Click the pencil beside the profile nickname to edit it. Save with the check icon or Enter; cancel with the cancel icon or Escape. The new nickname appears while saving; a failure restores the previous value and displays an error. Successful changes update the session, header and scoreboard.
+
+Administrators and participants use the same authentication and registration flow; `role` determines permissions. There is no separate administrator login or automatic account creation. Existing accounts and roles are preserved, but existing local administrators cannot sign in with email/password in KGU mode. Initial administrator assignment and promotion remain a separate decision. **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval is available only in school mode and requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
 
 Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions. Switching providers preserves accounts, competitions and solves. After switching from KGU automatic approval to local mode, select and save none/manual approval before accepting new registrations.
 
