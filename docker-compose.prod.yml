@@ -28,6 +28,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-local}
+      KGU_API_URL: http://kgu-auth:8000
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       NEXTAUTH_URL: https://${DOMAIN:-ctf.kknock.org}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
@@ -48,6 +50,8 @@ services:
         condition: service_healthy
       instancer:
         condition: service_healthy
+      kgu-auth:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 20s
@@ -60,6 +64,30 @@ services:
       - ALL
     networks:
       - kctf-internal
+      - kctf-auth
+
+  kgu-auth:
+    build:
+      context: ./kgu-openapi
+    restart: unless-stopped
+    command: ["python", "-m", "uvicorn", "kgu_openapi.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "warning"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    user: "10001:10001"
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - kctf-auth
 
   instancer:
     build:
@@ -139,4 +167,6 @@ volumes:
 
 networks:
   kctf-internal:
+    driver: bridge
+  kctf-auth:
     driver: bridge
