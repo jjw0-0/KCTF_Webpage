@@ -193,8 +193,8 @@ test.describe('KGU admission', () => {
     await page.goto('/register');
     await expect(page).toHaveURL(/\/login$/);
     expect((await page.context().request.post('/api/register', { data: { email: 'bypass@admission.test', username: 'bypass', password: 'password-fixture' } })).status()).toBe(403);
-    await page.getByLabel('학번', { exact: true }).fill('202600001');
-    await page.getByLabel('학교 계정 비밀번호').fill('school-password-fixture');
+    await page.getByLabel('학번 또는 아이디', { exact: true }).fill('202600001');
+    await page.getByLabel('비밀번호', { exact: true }).fill('school-password-fixture');
     await page.getByRole('button', { name: '로그인', exact: true }).click();
     await expect(page).toHaveURL(/\/nickname$/);
     await expect(page.getByText('닉네임을 입력하지 않으면 본인의 이름으로 설정됩니다.', { exact: false })).toBeVisible();
@@ -231,7 +231,7 @@ test.describe('KGU admission', () => {
   });
   test('KGU login has no administrator password bypass and role changes retain the same school login', async ({ page, request, playwright }) => {
     await page.goto('/login?admin=1');
-    await expect(page.getByLabel('학번', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('학번 또는 아이디', { exact: true })).toBeVisible();
     await expect(page.getByLabel('이메일', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: '관리자 로그인' })).toHaveCount(0);
     expect((await signIn(request, { email: 'e2e-admin@example.test', password: 'e2e-password-123' })).url).toContain('CredentialsSignin');

@@ -109,9 +109,9 @@ export default function AdminRegistration({ initialData }: { initialData: AdminR
 
     <section className="admin-panel participant-admin-panel">
       <div className="admin-panel-heading"><div><h3>학번 수동 등록</h3><p>등록된 학번은 자동 승인 시 BARUN 검증을 면제합니다. 학교 본인 인증과 가입 기간은 그대로 적용됩니다.</p></div></div>
-      <form className="event-admin-form" onSubmit={(event) => { event.preventDefault(); void run(async () => { await mutate('POST', { studentId }); setStudentId(''); }); }}>
-        <label>학번<input inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} required value={studentId} onChange={(event) => setStudentId(event.target.value)} disabled={busy} placeholder="학번 8~12자리" /></label>
-        <div className="challenge-form-actions"><button className="button button-primary" disabled={busy}>학번 등록</button></div>
+      <form className="manual-student-form" onSubmit={(event) => { event.preventDefault(); void run(async () => { await mutate('POST', { studentId }); setStudentId(''); }); }}>
+        <label className="manual-student-input"><span className="sr-only">학번</span><input inputMode="numeric" pattern="[0-9]{8,12}" minLength={8} maxLength={12} required value={studentId} onChange={(event) => setStudentId(event.target.value)} disabled={busy} placeholder="학번 8~12자리" /></label>
+        <button className="button button-primary" disabled={busy}>학번 등록</button>
       </form>
       <div className="participant-list" role="list">
         {data.students.length === 0 && <p className="admin-empty-state">수동 등록된 학번이 없습니다.</p>}

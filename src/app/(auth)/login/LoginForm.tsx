@@ -31,7 +31,9 @@ export default function LoginForm({ callbackUrl, provider }: { callbackUrl: stri
         if (!response.ok) { setError(payload.error ?? '학교 인증에 실패했습니다.'); return; }
         if (payload.next === 'nickname') { router.push('/nickname'); router.refresh(); return; }
         if (payload.next === 'pending') { setNotice('가입 승인 대기 중입니다. 참여승인 또는 관리자 승인 후 다시 로그인해 주세요.'); return; }
-        credentials = { ticket: payload.ticket };
+        credentials = payload.next === 'credentials'
+          ? { username: String(form.get('studentId') ?? ''), password: String(form.get('password') ?? '') }
+          : { ticket: payload.ticket };
       } else {
         credentials = { email: String(form.get('email') ?? ''), password: String(form.get('password') ?? '') };
       }
@@ -42,7 +44,7 @@ export default function LoginForm({ callbackUrl, provider }: { callbackUrl: stri
           registration_rejected: '가입 신청이 거절되었습니다. 관리자에게 문의해 주세요.',
           registration_revoked: '가입 승인이 취소되었습니다. 관리자에게 문의해 주세요.',
         };
-        setError(messages[result.code ?? ''] ?? (schoolLogin ? '인증이 만료되었습니다. 다시 로그인해 주세요.' : '이메일 또는 비밀번호가 올바르지 않습니다.'));
+        setError(messages[result.code ?? ''] ?? '아이디 또는 비밀번호가 올바르지 않습니다.');
         return;
       }
       window.location.assign(callbackUrl);
@@ -57,12 +59,12 @@ export default function LoginForm({ callbackUrl, provider }: { callbackUrl: stri
     <>
       <form className="auth-form" onSubmit={handleSubmit} aria-busy={isSubmitting}>
         <div className="auth-field">
-          <label htmlFor="login-identity">{schoolLogin ? '학번' : '이메일'}</label>
-          <input name={schoolLogin ? 'studentId' : 'email'} type={schoolLogin ? 'text' : 'email'} id="login-identity" required autoComplete={schoolLogin ? 'username' : 'email'} inputMode={schoolLogin ? 'numeric' : 'email'} maxLength={schoolLogin ? 12 : 254} placeholder={schoolLogin ? '학번을 입력하세요' : 'your@email.com'} />
+          <label htmlFor="login-identity">{schoolLogin ? '학번 또는 아이디' : '이메일 또는 아이디'}</label>
+          <input name={schoolLogin ? 'studentId' : 'email'} type="text" id="login-identity" required autoComplete="username" maxLength={254} placeholder={schoolLogin ? '학번 또는 아이디를 입력하세요' : '이메일 또는 아이디를 입력하세요'} />
         </div>
         <div className="auth-field">
-          <label htmlFor="password">{schoolLogin ? '학교 계정 비밀번호' : '비밀번호'}</label>
-          <input name="password" type="password" id="password" required minLength={schoolLogin ? 1 : 8} maxLength={schoolLogin ? 256 : 128} autoComplete="current-password" placeholder="••••••••" />
+          <label htmlFor="password">비밀번호</label>
+          <input name="password" type="password" id="password" required minLength={schoolLogin ? 1 : 8} maxLength={256} autoComplete="current-password" placeholder="••••••••" />
         </div>
         {error && <p className="auth-error" role="alert">{error}</p>}
         {notice && <p className="auth-notice" role="status">{notice}</p>}

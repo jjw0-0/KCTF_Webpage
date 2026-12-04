@@ -9,6 +9,6 @@ export default defineConfig({
   webServer: [
     { command: 'node tests/fixtures/kgu-service.mjs', url: 'http://127.0.0.1:7101', reuseExistingServer: false },
     { command: 'npm run dev -- --webpack --hostname 127.0.0.1 --port 3101', url: 'http://127.0.0.1:3101/login', reuseExistingServer: false, timeout: 120_000,
-      env: { AUTH_PROVIDER: provider, KGU_API_URL: 'http://127.0.0.1:7101', AUTH_SECRET: 'admission-test-only-session-secret-123456789', NEXTAUTH_URL: 'http://127.0.0.1:3101', DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test' } },
+      env: { AUTH_PROVIDER: provider, MASTER_USERNAME: 'fixture.master@example.test', MASTER_PASSWORD: 'master-password-fixture-123', KGU_API_URL: 'http://127.0.0.1:7101', AUTH_SECRET: 'admission-test-only-session-secret-123456789', NEXTAUTH_URL: 'http://127.0.0.1:3101', DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test' } },
   ],
 });

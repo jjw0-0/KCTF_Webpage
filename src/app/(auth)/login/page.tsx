@@ -46,7 +46,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           {registered === 'pending' && <p className="auth-notice" role="status">가입 신청이 접수되었습니다. 관리자 승인 후 로그인해 주세요.</p>}
           {provider === 'kgu' && <div className="auth-guidance">
             {settings.approval === 'AUTO' && settings.programId && <p>해당 비교과 프로그램에 참가 신청 후 참여승인을 받아야 가입할 수 있습니다. <a href={getBarunProgramUrl(settings.programId)} target="_blank" rel="noreferrer">비교과 프로그램 확인</a></p>}
-            <p>입력하신 비밀번호는 학생 본인 인증 및 비교과 프로그램 신청 여부 확인에 사용되며 저장하지 않습니다. 학교에서 조회한 개인정보 중 학번과 이름만 저장합니다.</p>
+            <p>학교 계정으로 로그인할 때 비밀번호는 학생 본인 인증 및 비교과 프로그램 신청 여부 확인에 사용되며 저장하지 않습니다. 학교에서 조회한 개인정보 중 학번과 이름만 저장합니다.</p>
           </div>}
         </section>
       </main>
