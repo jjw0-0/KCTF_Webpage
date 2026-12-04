@@ -24,6 +24,8 @@ if [ ! -e "$env_file" ]; then
   printf '%s\n' \
     "DOMAIN=$domain" \
     'AUTH_PROVIDER=kgu' \
+    'MASTER_USERNAME=' \
+    'MASTER_PASSWORD=' \
     'POSTGRES_USER=kctf' \
     "POSTGRES_PASSWORD=$postgres_password" \
     'POSTGRES_DB=kctf' \

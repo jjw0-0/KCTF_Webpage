@@ -3,12 +3,21 @@ import { getAuthProvider } from '@/lib/auth-provider';
 import { KguAuthenticationAdapter, studentCredentialsSchema } from '@/lib/auth-adapters';
 import { admitSchoolIdentity, getRegistrationSettings, isBarunApproved, needsBarunCheck, onboardingCookie } from '@/lib/registration';
 import { registrationErrorResponse, registrationRequestGuard } from '@/lib/registration-http';
+import { isMasterUsername, verifyMasterCredentials } from '@/lib/master-account';
 
 export async function POST(request: NextRequest) {
   if (getAuthProvider() !== 'kgu') return NextResponse.json({ error: '학교 인증 모드가 아닙니다.' }, { status: 404 });
   const denied = registrationRequestGuard(request, 'school-login');
   if (denied) return denied;
-  const parsed = studentCredentialsSchema.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  // Recognize the reserved login before school validation; never forward its password upstream.
+  if (isMasterUsername(body?.studentId)) {
+    if (!verifyMasterCredentials({ username: body.studentId, password: body.password })) {
+      return NextResponse.json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' }, { status: 401 });
+    }
+    return NextResponse.json({ next: 'credentials' }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+  const parsed = studentCredentialsSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: '학번과 학교 계정 비밀번호를 확인해 주세요.' }, { status: 400 });
   try {
     const adapter = new KguAuthenticationAdapter();
