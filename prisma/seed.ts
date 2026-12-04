@@ -44,6 +44,25 @@ async function main() {
     }
   }
 
+  const adminStudentIds = (process.env.ADMIN_STUDENT_IDS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => /^\d{8,12}$/.test(id));
+  for (const studentId of adminStudentIds) {
+    const existing = await prisma.user.findUnique({ where: { studentId }, select: { id: true, role: true } });
+    if (existing) {
+      if (existing.role !== 'ADMIN') {
+        await prisma.user.update({ where: { id: existing.id }, data: { role: 'ADMIN' } });
+      }
+      await prisma.registrationApplication.upsert({
+        where: { studentId },
+        create: { studentId, userId: existing.id, status: 'APPROVED' },
+        update: { userId: existing.id, status: 'APPROVED' },
+      });
+      console.log(`Promoted configured admin studentId=${studentId}.`);
+    }
+  }
+
   console.log(bootstrapDefaults
     ? `Bootstrapped KCTF 2026 with ${defaultCategories.length} categories and an empty challenge catalog.`
     : 'KCTF 2026 already exists; preserved administrator-managed categories and challenges.');
