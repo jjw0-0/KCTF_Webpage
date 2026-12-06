@@ -466,12 +466,16 @@ a.archive-card:hover { transform: translateY(-3px); border-color: rgba(77,224,16
 .archive-detail-hero { border: 1px solid var(--line); border-radius: 14px; padding: 28px; margin-bottom: 24px; background: radial-gradient(circle at 90% 10%, rgba(77,224,167,.1), transparent 45%), color-mix(in srgb, var(--panel) 94%, transparent); }
 .archive-detail-stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; color: var(--text-secondary); font-size: 13px; }
 
-.header-season-switcher { width: auto; min-width: 118px; }
-.header-season-switcher .ui-select-trigger { min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; font-family: var(--font-mono), monospace; gap: 6px; border-color: rgba(77,224,167,.3); background: rgba(77,224,167,.06); color: var(--green); }
-.header-season-switcher .ui-select-trigger:hover { border-color: rgba(77,224,167,.65); background: rgba(77,224,167,.12); }
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-brand-divider { color: var(--line-strong); font-size: 16px; font-weight: 300; user-select: none; }
+.header-season-switcher { width: auto; }
+.header-season-switcher .ui-select-trigger { min-height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; gap: 5px; background: transparent; color: var(--text-secondary); }
+.header-season-switcher .ui-select-trigger:hover,
+.header-season-switcher .ui-select-trigger[aria-expanded="true"] { border-color: var(--line); background: var(--field-surface); color: var(--text-primary); }
+.header-season-switcher .ui-select-trigger svg { width: 13px; height: 13px; stroke: currentColor; }
 @media (max-width: 680px) {
-  .header-season-switcher { min-width: 96px; }
-  .header-season-switcher .ui-select-trigger { padding: 0 8px; font-size: 11px; }
+  .header-brand-divider,
+  .header-season-switcher { display: none; }
 }
 
 @media (max-width: 680px) {

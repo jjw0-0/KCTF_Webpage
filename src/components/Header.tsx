@@ -14,18 +14,25 @@ export default async function Header() {
 
   return (
     <header className="site-header">
-      <Link href="/" className="header-brand" aria-label="KCTF 홈으로">
-        <Image
-          src="/kknock_logo.png"
-          alt="K.knock"
-          width={1751}
-          height={358}
-          priority
-          className="brand-logo"
-        />
-      </Link>
+      <div className="header-left">
+        <Link href="/" className="header-brand" aria-label="KCTF 홈으로">
+          <Image
+            src="/kknock_logo.png"
+            alt="K.knock"
+            width={1751}
+            height={358}
+            priority
+            className="brand-logo"
+          />
+        </Link>
+        {seasons.length > 0 && (
+          <>
+            <span className="header-brand-divider" aria-hidden="true">/</span>
+            <SeasonSwitcher seasons={seasons} activeId={activeId} />
+          </>
+        )}
+      </div>
       <nav className="header-primary" aria-label="주요 메뉴">
-        <SeasonSwitcher seasons={seasons} activeId={activeId} />
         <Link href="/challenges" className="header-link">
           Challenges
         </Link>
