@@ -2,12 +2,12 @@
 import { z } from 'zod';
 import { RegistrationError } from '@/lib/registration-policy';
 
-export const INVALID_CREDENTIALS_ERROR = '학번 또는 비밀번호가 올바르지 않습니다.';
+export const INVALID_CREDENTIALS_ERROR = '아이디 또는 비밀번호가 올바르지 않습니다.';
 
 export type Identity = { provider: 'kgu'; studentId: string; realName: string };
 
 export const loginCredentialsSchema = z.object({
-  loginId: z.string().trim().min(1).max(100),
+  loginId: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(256),
 });
 

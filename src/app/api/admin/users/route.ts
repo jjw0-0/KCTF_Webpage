@@ -5,6 +5,7 @@ import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { refreshChallengeScores } from '@/lib/admin-users';
 import { removeOwnerInstance } from '@/lib/owner-instance';
 import { prisma } from '@/lib/prisma';
+import { MASTER_USER_ID } from '@/lib/master-account';
 
 const roleSchema = z.object({ id: z.string().min(1), role: z.enum(['USER', 'ADMIN', 'GHOST']) });
 const notFound = () => NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
@@ -14,6 +15,9 @@ export async function PATCH(request: NextRequest) {
   if (!admin) return notFound();
   const parsed = roleSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: '역할을 확인해 주세요.' }, { status: 400 });
+  if (parsed.data.id === MASTER_USER_ID && parsed.data.role !== 'ADMIN') {
+    return NextResponse.json({ error: '마스터 계정의 관리자 역할은 변경할 수 없습니다.' }, { status: 400 });
+  }
   const user = await prisma.user.findUnique({ where: { id: parsed.data.id }, select: { id: true, solves: { select: { challengeId: true } } } });
   if (!user) return notFound();
   if (user.id === admin.id && parsed.data.role !== 'ADMIN') {
@@ -29,6 +33,7 @@ export async function DELETE(request: NextRequest) {
   if (!admin) return notFound();
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return NextResponse.json({ error: '사용자를 선택해 주세요.' }, { status: 400 });
+  if (id === MASTER_USER_ID) return NextResponse.json({ error: '마스터 계정은 삭제할 수 없습니다. 환경변수에서 비활성화해 주세요.' }, { status: 400 });
   if (id === admin.id) return NextResponse.json({ error: '현재 로그인한 계정은 삭제할 수 없습니다.' }, { status: 400 });
   const user = await prisma.user.findUnique({ where: { id }, select: { id: true, solves: { select: { challengeId: true } } } });
   if (!user) return notFound();

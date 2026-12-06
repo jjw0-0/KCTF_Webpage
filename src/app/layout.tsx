@@ -5,7 +5,7 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Noto_Sans_KR } from 'next/font/google';
+import { Nanum_Gothic_Coding, Noto_Sans_KR } from 'next/font/google';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import NetworkBackground from '@/components/NetworkBackground';
@@ -29,6 +29,13 @@ const korean = Noto_Sans_KR({
   preload: false,
 });
 
+const koreanMono = Nanum_Gothic_Coding({
+  weight: ['400', '700'],
+  display: 'swap',
+  variable: '--font-korean-mono',
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: {
     default: 'KCTF 2026 — K.knock',
@@ -47,7 +54,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} antialiased`}>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} ${koreanMono.variable} antialiased`}>
         <div className="app-shell">
           <ScrollToTop />
           <NetworkBackground />

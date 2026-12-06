@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <a href={barunProgramUrl} target="_blank" rel="noreferrer">비교과 프로그램 확인</a>
               </p>
             )}
-            <p>비밀번호는 학생 본인 인증 및 비교과 프로그램 신청 여부 확인에 사용되며, 서버에 저장되지 않습니다.</p>
+            <p>학교 계정으로 로그인할 때 비밀번호는 학생 본인 인증 및 비교과 프로그램 신청 여부 확인에 사용되며 저장하지 않습니다.</p>
           </div>
         </section>
       </main>

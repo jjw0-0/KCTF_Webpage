@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { INVALID_CREDENTIALS_ERROR, KguAuthenticationAdapter, loginCredentialsSchema, studentCredentialsSchema } from '@/lib/auth-adapters';
 import { admitSchoolIdentity, getRegistrationSettings, isBarunApproved, issueAdminLoginTicket, needsBarunCheck } from '@/lib/registration';
 import { registrationErrorResponse, registrationRequestGuard } from '@/lib/registration-http';
+import { isMasterUsername, verifyMasterCredentials } from '@/lib/master-account';
 
 const invalidCredentials = () => NextResponse.json(
   { error: INVALID_CREDENTIALS_ERROR },
@@ -21,6 +22,11 @@ export async function POST(request: NextRequest) {
       : raw,
   );
   if (!parsed.success) return invalidCredentials();
+
+  if (isMasterUsername(parsed.data.loginId)) {
+    if (!verifyMasterCredentials({ username: parsed.data.loginId, password: parsed.data.password })) return invalidCredentials();
+    return NextResponse.json({ next: 'credentials' }, { headers: { 'Cache-Control': 'no-store' } });
+  }
 
   try {
     const adminAccount = await prisma.adminAccount.findUnique({

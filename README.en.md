@@ -19,7 +19,7 @@ cd KCTF_Webpage
 ```
 
 On first run, this generates secrets in `.env.prod.local`, applies DB migrations and seed data, and starts the services with Caddy.
-Authentication uses Kyonggi University school accounts (`kgu`) exclusively. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated).
+Participants use Kyonggi University school accounts. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated). For fixed credentials independent of student IDs, configure the [master account](#master-account).
 
 After installation, complete the initial setup in order:
 
@@ -58,15 +58,28 @@ To run the instancer as well, set the instancer address in `.env` and run `docke
 
 ## Authentication and registration
 
-Authentication uses Kyonggi University school accounts (`kgu`) exclusively: users sign in with their student ID and school account password, then approved first-time users choose a nickname. A blank nickname uses the verified name; duplicates require another nickname.
+Participants sign in with their Kyonggi University school accounts. On first approval, the app creates a nickname from the verified name and adds a suffix for duplicate names. Email registration and local email login are no longer supported. NextAuth manages sessions for school and administrator logins.
 
-Click the pencil beside the profile nickname to edit it. Save with the check icon or Enter; cancel with the cancel icon or Escape. The new nickname appears while saving; a failure restores the previous value and displays an error. Successful changes update the session, header and scoreboard.
+Click the pencil beside the profile nickname to edit it. Save with the check icon or Enter; cancel with the cancel icon or Escape. The editor stays open and its controls are disabled while saving. A failed save keeps the draft and displays an error. Successful changes update the session, header and scoreboard.
 
-Administrators and participants use the same school authentication and registration flow; `role` determines permissions. Initial administrators are registered via `ADMIN_STUDENT_IDS` in `.env` (`.env.prod.local` for production). **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
+Configure school administrators with `ADMIN_STUDENT_IDS` in `.env` or `.env.prod.local` for production. They still authenticate with the school; registration dates and approval requirements are waived. Existing `AdminAccount` credentials and the independent master use the same login form. **Admin → 가입 관리** manages registration dates, enablement, approval policies, and approval/rejection/revocation. Automatic approval requires a BARUN program ID and the exact `참여승인` status.
 
 Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions.
 
 Both Compose configurations run `kgu-openapi/` on a dedicated network with no published host port or challenge/instancer peers. School passwords are used only during identity/BARUN requests and never persisted in the DB, logs or sessions. Only the student ID and name are retained from school profile data. See [operations](docs/operations.md#authentication-and-registration) for setup and verification.
+
+### Master account
+
+Fill in both values in `.env` (`.env.prod.local` in production). Use a generated password of 12–256 characters and a login ID of 1–254 characters; email addresses are supported. Leading and trailing whitespace is removed from the login ID.
+
+```dotenv
+MASTER_USERNAME=master
+MASTER_PASSWORD=
+```
+
+Restart the app, then enter the master username/password in the shared form at `/login`. There is no separate page or login mode selector. With Compose, recreate the container using `docker compose up -d app`; in production use `docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app`. Login is enabled only when both values and the authentication secret are valid. The first successful login creates one dedicated DB `ADMIN` account, independent of school authentication, registration dates and approval. Master passwords are never forwarded to the school API. Login follows the same destination as ordinary accounts; open `/admin` for administration.
+
+Choose an initial username that is not an existing nickname. Collisions reject login without promoting that account. Later changes to the login username preserve the same DB account and display nickname; edit the display nickname from the profile. Changing or removing either credential and restarting the app invalidates previous master sessions. The admin UI cannot delete or demote the master account. The password is never persisted in the DB, logs or browser session response. Keep real environment files out of Git.
 
 ## Challenge packaging
 

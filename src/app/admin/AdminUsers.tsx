@@ -50,7 +50,8 @@ export default function AdminUsers({ users, teams, currentAdminId }: { users: Us
   }
 
   return (
-    <section className="admin-panel participant-admin-panel">
+    <div className="registration-admin">
+      <section className="admin-panel participant-admin-panel">
       <div className="admin-panel-heading">
         <div><h3>사용자</h3><p>참가 권한을 지정하거나 계정을 삭제합니다.</p></div>
         <span className="admin-list-count">{userList.length}명</span>
@@ -92,8 +93,10 @@ export default function AdminUsers({ users, teams, currentAdminId }: { users: Us
           </article>
         ))}
       </div>
+      </section>
 
-      <div className="admin-panel-heading participant-team-heading">
+      <section className="admin-panel participant-admin-panel">
+      <div className="admin-panel-heading">
         <div><h3>팀</h3><p>팀 구성원을 확인하거나 팀을 삭제합니다.</p></div>
         <span className="admin-list-count">{teamList.length}팀</span>
       </div>
@@ -125,5 +128,6 @@ export default function AdminUsers({ users, teams, currentAdminId }: { users: Us
       </div>
       {confirmation}
     </section>
+    </div>
   );
 }

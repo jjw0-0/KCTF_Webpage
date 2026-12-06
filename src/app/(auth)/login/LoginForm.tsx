@@ -26,7 +26,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
       });
       const payload = await response.json();
       if (!response.ok) {
-        setError(payload.error ?? '학번 또는 비밀번호가 올바르지 않습니다.');
+        setError(payload.error ?? '아이디 또는 비밀번호가 올바르지 않습니다.');
         return;
       }
       if (payload.next === 'barun_required') {
@@ -37,9 +37,14 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
         setNotice('가입 승인 대기 중입니다. 관리자 승인 후 다시 로그인해 주세요.');
         return;
       }
-      const result = await signIn('credentials', { ticket: payload.ticket, redirect: false });
+      const credentials = payload.next === 'credentials'
+        ? { username: String(form.get('loginId') ?? ''), password: String(form.get('password') ?? '') }
+        : { ticket: payload.ticket };
+      const result = await signIn('credentials', { ...credentials, redirect: false });
       if (result?.error) {
-        setError('인증이 만료되었습니다. 다시 로그인해 주세요.');
+        setError(payload.next === 'credentials'
+          ? '아이디 또는 비밀번호가 올바르지 않습니다.'
+          : '인증이 만료되었습니다. 다시 로그인해 주세요.');
         return;
       }
       window.location.assign(callbackUrl);
@@ -53,15 +58,15 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
   return (
     <form className="auth-form" onSubmit={handleSubmit} aria-busy={isSubmitting}>
       <div className="auth-field">
-        <label htmlFor="login-identity">학번</label>
+        <label htmlFor="login-identity">학번 또는 아이디</label>
         <input
           name="loginId"
           type="text"
           id="login-identity"
           required
           autoComplete="username"
-          maxLength={100}
-          placeholder="학번을 입력하세요"
+          maxLength={254}
+          placeholder="학번 또는 아이디를 입력하세요"
         />
       </div>
       <div className="auth-field">

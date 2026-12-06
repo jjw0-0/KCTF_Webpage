@@ -28,13 +28,14 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-kgu}
       ADMIN_STUDENT_IDS: ${ADMIN_STUDENT_IDS:-}
       KGU_API_URL: http://kgu-auth:8000
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       NEXTAUTH_URL: https://${DOMAIN:-ctf.kknock.org}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
       AUTH_SECRET: ${NEXTAUTH_SECRET}
+      MASTER_USERNAME: ${MASTER_USERNAME:-}
+      MASTER_PASSWORD: ${MASTER_PASSWORD:-}
       AUTH_TRUST_HOST: "true"
       INSTANCER_URL: http://instancer:7000
       INSTANCER_TOKEN: ${KCTF_INSTANCER_TOKEN:-}
