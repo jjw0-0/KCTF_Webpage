@@ -1,5 +1,6 @@
+// Checked
 import { z } from 'zod';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { prisma } from '@/lib/prisma';
 
 export const CTF_TIME_ZONE = 'Asia/Seoul';
@@ -50,9 +51,10 @@ export function formatEventDate(date: Date) {
   return `${parts.year}.${parts.month}.${parts.day}`;
 }
 
-export async function getCtfSchedule(): Promise<CtfSchedule> {
+export async function getCtfSchedule(ctfId?: string): Promise<CtfSchedule> {
+  const id = ctfId ?? await getActiveCtfId();
   const ctf = await prisma.cTF.findUnique({
-    where: { id: ACTIVE_CTF_ID },
+    where: { id },
     select: { mode: true, status: true, startTime: true, endTime: true },
   });
   const start = ctf?.startTime ?? new Date('2026-12-10T01:00:00.000Z');

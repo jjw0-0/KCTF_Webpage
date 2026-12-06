@@ -1,9 +1,10 @@
+// Checked
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import ProfileImage from '@/components/ProfileImage';
 import ScoreHistoryChart from '@/components/ScoreHistoryChart';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getLeaderboard, getScoreHistory } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 
@@ -14,7 +15,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const ownerKey = `team:${id}`;
   const [team, leaderboard] = await Promise.all([
     prisma.team.findFirst({
-      where: { id, ctfId: ACTIVE_CTF_ID },
+      where: { id, ctfId: (await getActiveCtfId()) },
       select: {
         id: true,
         name: true,

@@ -1,3 +1,4 @@
+// Checked
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -72,7 +73,7 @@ export default function ScoreHistoryChart({
   if (!normalizedHistory.length || !players.length) {
     return (
       <section className="score-history" aria-label="점수 변화">
-        <div className="score-history-empty">기록 대기 중</div>
+        <div className="score-history-empty">스코어보드가 비어 있습니다.</div>
       </section>
     );
   }

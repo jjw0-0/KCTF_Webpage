@@ -77,8 +77,21 @@ model User {
   solves          Solve[]
   challengeInstances ChallengeInstance[]
   registration RegistrationApplication?
+  adminAccount AdminAccount?
 
   @@map("users")
+}
+
+model AdminAccount {
+  id           String   @id @default(cuid())
+  loginId      String   @unique
+  passwordHash String
+  userId       String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_accounts")
 }
 
 enum RegistrationStatus {
@@ -107,31 +120,25 @@ model RegistrationSettings {
 }
 
 model RegistrationApplication {
-  id         String @id @default(cuid())
-  userId     String? @unique
-  studentId  String? @unique
-  realName   String?
-  status     RegistrationStatus @default(PENDING)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String @id @default(cuid())
+  userId          String? @unique
+  studentId       String? @unique
+  realName        String?
+  status          RegistrationStatus @default(PENDING)
+  barunNotApplied Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
   @@map("registration_applications")
-}
-
-model RegisteredStudent {
-  studentId String @id
-  createdAt DateTime @default(now())
-
-  @@map("registered_students")
 }
 
 // Opaque tickets contain verified identity only, never school credentials.
 model SchoolLoginTicket {
   id        String @id @default(cuid())
   tokenHash String @unique
-  studentId String
+  studentId String?
   realName  String
   userId    String?
   expiresAt DateTime
@@ -204,6 +211,8 @@ model TeamMember {
 model CTF {
   id          String    @id @default(cuid())
   name        String
+  year        Int       @default(2026)
+  isActive    Boolean   @default(false)
   description String?
   mode        CTFMode
   status      CTFStatus @default(DRAFT)
@@ -217,6 +226,7 @@ model CTF {
   categories Category[]
   teams      Team[]
 
+  @@index([isActive, year])
   @@map("ctfs")
 }
 
@@ -255,6 +265,7 @@ model Challenge {
   decrementPerSolve Int              @default(10)
   difficulty    ChallengeDifficulty @default(INTERMEDIATE)
   tags          String[]            @default([])
+  prerequisiteIds String[]          @default([])
   flag          String?
   dynamicFlag   Boolean             @default(false)
   instanceSlug  String?             @unique

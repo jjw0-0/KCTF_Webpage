@@ -1,8 +1,9 @@
+// Checked
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getAdminChallenges } from '@/lib/challenges';
 import {
   deleteRemoteDeployment,
@@ -20,7 +21,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 async function challengeForDeployment(id: string) {
   return prisma.challenge.findFirst({
-    where: { id, ctfId: ACTIVE_CTF_ID },
+    where: { id, ctfId: (await getActiveCtfId()) },
     select: { id: true, title: true, usesVm: true, usesCompose: true, instanceSlug: true, instancePort: true, connectionType: true },
   });
 }

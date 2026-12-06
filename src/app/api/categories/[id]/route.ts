@@ -1,8 +1,9 @@
+// Checked
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID, getCategories } from '@/lib/categories';
+import { getActiveCtfId, getCategories } from '@/lib/categories';
 import { prisma } from '@/lib/prisma';
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -15,7 +16,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
 
   const { id } = await params;
   const category = await prisma.category.findFirst({
-    where: { id, ctfId: ACTIVE_CTF_ID },
+    where: { id, ctfId: (await getActiveCtfId()) },
     select: { id: true, name: true, _count: { select: { challenges: true } } },
   });
   if (!category) return NextResponse.json({ error: '카테고리를 찾을 수 없습니다.' }, { status: 404 });

@@ -1,5 +1,4 @@
-import type { AuthProvider } from './auth-provider';
-
+// Checked
 export type Approval = 'NONE' | 'MANUAL' | 'AUTO';
 export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
 export type RegistrationPolicy = {
@@ -14,11 +13,11 @@ export class RegistrationError extends Error {
   constructor(message: string, public status = 403) { super(message); }
 }
 
-export function assertRegistrationOpen(policy: RegistrationPolicy, provider: AuthProvider, now = new Date()) {
+export function assertRegistrationOpen(policy: RegistrationPolicy, now = new Date()) {
   if (!policy.enabled) throw new RegistrationError('현재 회원가입이 비활성화되어 있습니다.');
   if (policy.startsAt && now < policy.startsAt) throw new RegistrationError('회원가입 시작 전입니다.');
   if (policy.endsAt && now >= policy.endsAt) throw new RegistrationError('회원가입 기간이 종료되었습니다.');
-  if (policy.approval === 'AUTO' && (provider !== 'kgu' || !policy.programId)) {
+  if (policy.approval === 'AUTO' && !policy.programId) {
     throw new RegistrationError('가입 승인 설정을 관리자에게 문의해 주세요.');
   }
 }

@@ -1,8 +1,9 @@
+// Checked
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { challengeInputSchema, deriveChallengeSummary } from '@/lib/challenge-input';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { getAdminChallenges } from '@/lib/challenges';
@@ -28,7 +29,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
 
   const { id } = await params;
   const [existing, parsed] = await Promise.all([
-    prisma.challenge.findFirst({ where: { id, ctfId: ACTIVE_CTF_ID }, select: { id: true, title: true, flag: true, dynamicFlag: true, usesVm: true, usesCompose: true, instancePort: true, connectionType: true, instanceSlug: true, _count: { select: { solves: { where: { user: { role: 'USER' } } } } } } }),
+    prisma.challenge.findFirst({ where: { id, ctfId: (await getActiveCtfId()) }, select: { id: true, title: true, flag: true, dynamicFlag: true, usesVm: true, usesCompose: true, instancePort: true, connectionType: true, instanceSlug: true, _count: { select: { solves: { where: { user: { role: 'USER' } } } } } } }),
     request.json().catch(() => null).then((body) => challengeInputSchema.safeParse(body)),
   ]);
   if (!existing) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
@@ -38,7 +39,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   }
 
   const category = await prisma.category.findFirst({
-    where: { id: parsed.data.categoryId, ctfId: ACTIVE_CTF_ID },
+    where: { id: parsed.data.categoryId, ctfId: (await getActiveCtfId()) },
     select: { id: true },
   });
   if (!category) return NextResponse.json({ error: '카테고리를 찾을 수 없습니다.' }, { status: 400 });
@@ -60,6 +61,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         where: { id },
         data: {
           ...data,
+          prerequisiteIds: (data.prerequisiteIds ?? []).filter((pid) => pid !== id),
           summary: data.summary || deriveChallengeSummary(data.description),
           usesVm,
           usesCompose: usesVm && usesCompose,
@@ -137,7 +139,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
 
   const { id } = await params;
   const challenge = await prisma.challenge.findFirst({
-    where: { id, ctfId: ACTIVE_CTF_ID },
+    where: { id, ctfId: (await getActiveCtfId()) },
     select: { id: true, title: true, instanceSlug: true },
   });
   if (!challenge) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });

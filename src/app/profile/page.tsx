@@ -1,10 +1,11 @@
+// Checked
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import PageLayout from '@/components/PageLayout';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ProfileNickname from '@/components/ProfileNickname';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getLeaderboard } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 import { resolveOwner } from '@/lib/ownership';
@@ -19,11 +20,11 @@ export default async function ProfilePage() {
 
   const [solves, challengeCount, leaderboard, user] = await Promise.all([
     prisma.solve.findMany({
-      where: { ownerKey: owner.key, challenge: { ctfId: ACTIVE_CTF_ID } },
+      where: { ownerKey: owner.key, challenge: { ctfId: (await getActiveCtfId()) } },
       include: { challenge: { include: { category: { select: { slug: true } } } } },
       orderBy: { solvedAt: 'desc' },
     }),
-    prisma.challenge.count({ where: { ctfId: ACTIVE_CTF_ID, isVisible: true } }),
+    prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
     getLeaderboard(),
     prisma.user.findUnique({ where: { id: session.user.id }, select: { avatarData: true, realName: true, studentId: true } }),
   ]);

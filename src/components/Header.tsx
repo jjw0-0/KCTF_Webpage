@@ -1,11 +1,17 @@
+// Checked
 import Image from 'next/image';
 import Link from 'next/link';
 import { auth } from '@/auth';
 import AuthMenu from '@/components/AuthMenu';
+import SeasonSwitcher from '@/components/SeasonSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
+import { getActiveCtfId, listCtfs } from '@/lib/ctf-season';
 
 export default async function Header() {
-  const session = await auth();
+  const [session, activeId, allSeasons] = await Promise.all([auth(), getActiveCtfId(), listCtfs()]);
+  const seasons = allSeasons
+    .filter((s) => s.status !== 'DRAFT' || s.isActive)
+    .map((s) => ({ id: s.id, name: s.name, isActive: s.isActive }));
 
   return (
     <header className="site-header">
@@ -20,6 +26,7 @@ export default async function Header() {
         />
       </Link>
       <nav className="header-primary" aria-label="주요 메뉴">
+        {seasons.length > 0 && <SeasonSwitcher seasons={seasons} activeId={activeId} />}
         <Link href="/challenges" className="header-link">
           Challenges
         </Link>

@@ -1,3 +1,4 @@
+// Checked
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { auth } from '@/auth';
@@ -26,7 +27,9 @@ export default async function UnmatchedRoutePage({
     headers(),
   ]);
 
-  const rawPath = '/' + unmatched.map((seg) => decodeURIComponent(seg)).join('/');
+  const rawPath = '/' + unmatched.map((seg) => {
+    try { return decodeURIComponent(seg); } catch { return seg; }
+  }).join('/');
   const queryEntries = Object.entries(queryObj).filter(([, v]) => v !== undefined);
   const queryString =
     queryEntries.length > 0

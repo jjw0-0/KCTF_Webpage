@@ -1,3 +1,4 @@
+// Checked
 type SolveNotice = { challenge: string; solver: string; points: number; firstBlood: boolean };
 
 export async function sendSolveNotice(notice: SolveNotice) {

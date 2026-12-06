@@ -1,5 +1,6 @@
+// Checked
 import { unstable_cache } from 'next/cache';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
 import { Challenge } from '@/lib/platform-data';
@@ -31,6 +32,7 @@ export type AdminChallenge = {
   dynamicFlag: boolean;
   difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   tags: string[];
+  prerequisiteIds: string[];
   instanceSlug: string;
   usesVm: boolean;
   usesCompose: boolean;
@@ -41,11 +43,12 @@ export type AdminChallenge = {
   solves: number;
 };
 
-export async function getChallenges(userId?: string): Promise<Challenge[]> {
+export async function getChallenges(userId?: string, targetCtfId?: string): Promise<Challenge[]> {
   try {
+    const ctfId = targetCtfId ?? await getActiveCtfId();
     const owner = userId ? await resolveOwner(userId).catch(() => null) : null;
     const rows = await prisma.challenge.findMany({
-      where: { ctfId: ACTIVE_CTF_ID, isVisible: true, category: { isVisible: true } },
+      where: { ctfId, isVisible: true, category: { isVisible: true } },
       select: {
         id: true,
         title: true,
@@ -61,6 +64,7 @@ export async function getChallenges(userId?: string): Promise<Challenge[]> {
         decrementPerSolve: true,
         difficulty: true,
         tags: true,
+        prerequisiteIds: true,
         instanceSlug: true,
         usesVm: true,
         deploymentStatus: true,
@@ -73,34 +77,45 @@ export async function getChallenges(userId?: string): Promise<Challenge[]> {
       orderBy: [{ category: { sortOrder: 'asc' } }, { points: 'asc' }, { title: 'asc' }],
     });
 
-    return rows.map((challenge) => ({
-      id: challenge.id,
-      title: challenge.title,
-      summary: challenge.summary,
-      description: challenge.description,
-      author: challenge.author ?? undefined,
-      fileUrl: challenge.fileUrl ?? undefined,
-      attachmentName: challenge.attachmentName ?? undefined,
-      category: challenge.category.slug,
-      points: calculateChallengePoints(challenge, challenge._count.solves),
-      solves: challenge._count.solves,
-      difficulty: challenge.difficulty,
-      solved: challenge.solves.length > 0,
-      tags: challenge.tags,
-      instanceSlug: challenge.instanceSlug ?? undefined,
-      usesVm: challenge.usesVm && challenge.deploymentStatus === 'READY',
-      connectionType: challenge.connectionType,
-      connectionUrl: challenge.connectionUrl ?? undefined,
-    }));
+    const solvedIds = new Set(rows.filter((r) => r.solves.length > 0).map((r) => r.id));
+    const titleById = new Map(rows.map((r) => [r.id, r.title]));
+
+    return rows.map((challenge) => {
+      const missingIds = challenge.prerequisiteIds.filter((pid) => pid !== challenge.id && !solvedIds.has(pid));
+      const locked = missingIds.length > 0;
+      const requiredChallenges = missingIds.map((pid) => titleById.get(pid) ?? '선행 문제');
+      return {
+        id: challenge.id,
+        title: challenge.title,
+        summary: locked ? `선행 문제 해결 필요: ${requiredChallenges.join(', ')}` : challenge.summary,
+        description: locked ? '' : challenge.description,
+        author: challenge.author ?? undefined,
+        fileUrl: locked ? undefined : challenge.fileUrl ?? undefined,
+        attachmentName: locked ? undefined : challenge.attachmentName ?? undefined,
+        category: challenge.category.slug,
+        points: calculateChallengePoints(challenge, challenge._count.solves),
+        solves: challenge._count.solves,
+        difficulty: challenge.difficulty,
+        solved: challenge.solves.length > 0,
+        locked,
+        requiredChallenges: locked ? requiredChallenges : undefined,
+        tags: challenge.tags,
+        instanceSlug: locked ? undefined : challenge.instanceSlug ?? undefined,
+        usesVm: locked ? false : challenge.usesVm && challenge.deploymentStatus === 'READY',
+        connectionType: challenge.connectionType,
+        connectionUrl: locked ? undefined : challenge.connectionUrl ?? undefined,
+      };
+    });
   } catch (error) {
     console.error('Unable to load challenges from PostgreSQL.', error);
     return [];
   }
 }
 
-export async function getAdminChallenges(): Promise<AdminChallenge[]> {
+export async function getAdminChallenges(targetCtfId?: string): Promise<AdminChallenge[]> {
+  const ctfId = targetCtfId ?? await getActiveCtfId();
   const rows = await prisma.challenge.findMany({
-    where: { ctfId: ACTIVE_CTF_ID },
+    where: { ctfId },
     select: {
       id: true,
       title: true,
@@ -125,6 +140,7 @@ export async function getAdminChallenges(): Promise<AdminChallenge[]> {
       dynamicFlag: true,
       difficulty: true,
       tags: true,
+      prerequisiteIds: true,
       instanceSlug: true,
       usesVm: true,
       usesCompose: true,
@@ -164,6 +180,7 @@ export async function getAdminChallenges(): Promise<AdminChallenge[]> {
     dynamicFlag: challenge.dynamicFlag,
     difficulty: challenge.difficulty,
     tags: challenge.tags,
+    prerequisiteIds: challenge.prerequisiteIds,
     instanceSlug: challenge.instanceSlug ?? '',
     usesVm: challenge.usesVm,
     usesCompose: challenge.usesCompose,
@@ -192,12 +209,13 @@ export type ScoreHistoryEvent = {
   solvedAt: Date;
 };
 
-async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  const ctf = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
+export async function fetchLeaderboardForCtf(targetCtfId?: string): Promise<LeaderboardEntry[]> {
+  const ctfId = targetCtfId ?? await getActiveCtfId();
+  const ctf = await prisma.cTF.findUnique({ where: { id: ctfId }, select: { mode: true } });
   if (ctf?.mode === 'TEAM') {
     const scores = await prisma.solve.groupBy({
       by: ['ownerKey'],
-      where: { challenge: { ctfId: ACTIVE_CTF_ID }, teamId: { not: null } },
+      where: { challenge: { ctfId }, teamId: { not: null }, user: { role: 'USER' } },
       _sum: { points: true }, _count: { id: true }, _max: { solvedAt: true },
       orderBy: [{ _sum: { points: 'desc' } }, { _max: { solvedAt: 'asc' } }], take: 100,
     });
@@ -246,7 +264,7 @@ async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   const scores = await prisma.solve.groupBy({
     by: ['userId'],
     where: {
-      challenge: { ctfId: ACTIVE_CTF_ID },
+      challenge: { ctfId },
       user: { role: 'USER' },
     },
     _sum: { points: true },
@@ -286,23 +304,24 @@ async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
 }
 
 export const getLeaderboard = unstable_cache(
-  fetchLeaderboard,
-  ['kctf-leaderboard', ACTIVE_CTF_ID],
+  () => fetchLeaderboardForCtf(),
+  ['kctf-leaderboard-active'],
   { revalidate: 8, tags: ['scoreboard'] },
 );
 
 async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
   if (!userIds.length) return [];
+  const ctfId = await getActiveCtfId();
   if (userIds[0]?.startsWith('team:')) {
     const solves = await prisma.solve.findMany({
-      where: { ownerKey: { in: userIds }, challenge: { ctfId: ACTIVE_CTF_ID } },
+      where: { ownerKey: { in: userIds }, challenge: { ctfId } },
       select: { ownerKey: true, points: true, solvedAt: true, team: { select: { name: true } } },
       orderBy: { solvedAt: 'asc' },
     });
     return solves.map((solve) => ({ userId: solve.ownerKey, name: solve.team?.name ?? 'unknown', points: solve.points, solvedAt: solve.solvedAt }));
   }
   const solves = await prisma.solve.findMany({
-    where: { userId: { in: userIds }, challenge: { ctfId: ACTIVE_CTF_ID } },
+    where: { userId: { in: userIds }, challenge: { ctfId } },
     select: { userId: true, points: true, solvedAt: true, user: { select: { username: true } } },
     orderBy: { solvedAt: 'asc' },
   });
@@ -316,6 +335,6 @@ async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]
 
 export const getScoreHistory = unstable_cache(
   fetchScoreHistory,
-  ['kctf-score-history', ACTIVE_CTF_ID],
+  ['kctf-score-history-active'],
   { revalidate: 8, tags: ['scoreboard'] },
 );

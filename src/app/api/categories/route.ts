@@ -1,9 +1,10 @@
+// Checked
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID, getCategories } from '@/lib/categories';
+import { getActiveCtfId, getCategories } from '@/lib/categories';
 import { prisma } from '@/lib/prisma';
 
 const categoryPatchSchema = z.object({
@@ -22,6 +23,7 @@ const categoriesSchema = z.object({
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(40),
+  slug: z.string().trim().max(40).optional(),
 });
 
 function slugify(value: string) {
@@ -44,9 +46,9 @@ export async function POST(request: NextRequest) {
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: '카테고리 이름을 확인해 주세요.' }, { status: 400 });
 
-  const baseSlug = slugify(parsed.data.name);
+  const baseSlug = slugify(parsed.data.slug || parsed.data.name);
   const existing = await prisma.category.findMany({
-    where: { ctfId: ACTIVE_CTF_ID, slug: { startsWith: baseSlug } },
+    where: { ctfId: (await getActiveCtfId()), slug: { startsWith: baseSlug } },
     select: { slug: true },
   });
   const used = new Set(existing.map((item) => item.slug));
@@ -55,12 +57,12 @@ export async function POST(request: NextRequest) {
   while (used.has(slug)) slug = `${baseSlug}-${suffix++}`;
 
   const aggregate = await prisma.category.aggregate({
-    where: { ctfId: ACTIVE_CTF_ID },
+    where: { ctfId: (await getActiveCtfId()) },
     _max: { sortOrder: true },
   });
   const created = await prisma.category.create({
     data: {
-      ctfId: ACTIVE_CTF_ID,
+      ctfId: (await getActiveCtfId()),
       name: parsed.data.name,
       slug,
       shortName: parsed.data.name.slice(0, 10).toUpperCase(),
@@ -105,8 +107,9 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: '중복된 카테고리 ID가 있습니다.' }, { status: 400 });
   }
 
+  const activeCtfId = await getActiveCtfId();
   await prisma.$transaction(parsed.data.categories.map((category, index) => prisma.category.update({
-    where: { id: category.id, ctfId: ACTIVE_CTF_ID },
+    where: { id: category.id, ctfId: activeCtfId },
     data: {
       name: category.name,
       shortName: category.shortName,

@@ -1,7 +1,10 @@
+// Checked
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
+import { resolveOwner } from '@/lib/ownership';
+import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { prisma } from '@/lib/prisma';
 import { safeDownloadName } from '@/lib/uploads';
@@ -30,7 +33,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   }
 
   if (session.user.registrationStatus !== 'APPROVED') return NextResponse.json({ error: '가입 승인이 필요합니다.' }, { status: 403 });
-  const access = await getCtfAccess(ACTIVE_CTF_ID);
+  const access = await getCtfAccess((await getActiveCtfId()));
   if (!access.open && session.user.role !== 'ADMIN') {
     recordServerLog({
       level: 'WARN',
@@ -49,8 +52,8 @@ export async function GET(request: Request, { params }: RouteContext) {
   const challenge = await prisma.challenge.findFirst({
     where:
       session.user.role === 'ADMIN'
-        ? { id, ctfId: ACTIVE_CTF_ID }
-        : { id, ctfId: ACTIVE_CTF_ID, isVisible: true, category: { isVisible: true } },
+        ? { id, ctfId: (await getActiveCtfId()) }
+        : { id, ctfId: (await getActiveCtfId()), isVisible: true, category: { isVisible: true } },
     select: {
       id: true,
       title: true,
@@ -58,8 +61,15 @@ export async function GET(request: Request, { params }: RouteContext) {
       attachmentMimeType: true,
       attachmentSize: true,
       attachmentData: true,
+      prerequisiteIds: true,
     },
   });
+  if (challenge && session.user.role !== 'ADMIN' && challenge.prerequisiteIds.length > 0) {
+    const owner = await resolveOwner(session.user.id).catch(() => null);
+    if (!owner || !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+      return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
+    }
+  }
   if (!challenge?.attachmentData) {
     recordServerLog({
       level: 'WARN',

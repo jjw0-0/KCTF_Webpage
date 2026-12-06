@@ -1,3 +1,4 @@
+// Checked
 import { destroyRemoteInstance } from '@/lib/instancer';
 import { prisma } from '@/lib/prisma';
 

@@ -1,3 +1,4 @@
+// Checked
 import Link from 'next/link';
 import { auth } from '@/auth';
 import ElectricLogo from '@/components/ElectricLogo';
@@ -57,10 +58,7 @@ export default async function HomePage() {
             {isAuthenticated ? (
               <Link href="/challenges">참가하기 <span aria-hidden="true">→</span></Link>
             ) : (
-              <>
-                <Link href="/login">로그인</Link>
-                <Link href="/register">참가하기 <span aria-hidden="true">→</span></Link>
-              </>
+              <Link href="/login">로그인 <span aria-hidden="true">→</span></Link>
             )}
           </div>
         </section>

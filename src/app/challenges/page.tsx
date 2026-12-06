@@ -1,3 +1,4 @@
+// Checked
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';

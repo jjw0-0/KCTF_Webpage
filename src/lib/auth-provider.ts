@@ -1,11 +1,4 @@
-export type AuthProvider = 'local' | 'kgu';
-
-export function getAuthProvider(): AuthProvider {
-  const provider = process.env.AUTH_PROVIDER ?? 'kgu';
-  if (provider !== 'local' && provider !== 'kgu') throw new Error('AUTH_PROVIDER must be local or kgu.');
-  return provider;
-}
-
+// Checked
 export function getBarunProgramUrl(programId: number) {
   return `https://barun.kyonggi.ac.kr/ko/job/program/program/list/view/${programId}`;
 }

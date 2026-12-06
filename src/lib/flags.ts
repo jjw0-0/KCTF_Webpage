@@ -1,3 +1,4 @@
+// Checked
 import { timingSafeEqual } from 'node:crypto';
 
 export function matchesPlainFlag(flag: string, expectedFlag: string): boolean {

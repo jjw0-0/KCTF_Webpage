@@ -1,3 +1,4 @@
+// Checked
 export const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 export const MAX_CHALLENGE_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_DEPLOYMENT_FILE_BYTES = 50 * 1024 * 1024;

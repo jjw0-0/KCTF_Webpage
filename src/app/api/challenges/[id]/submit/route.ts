@@ -1,14 +1,16 @@
+// Checked
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { matchesPlainFlag } from '@/lib/flags';
 import { sendSolveNotice } from '@/lib/discord';
 import { dynamicFlag, resolveOwner } from '@/lib/ownership';
+import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit, getRawConnectingIp, rateLimitHeaders } from '@/lib/rate-limit';
 
@@ -43,7 +45,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const owner = await resolveOwner(user.id).catch((error) => error as Error);
   if (owner instanceof Error) return NextResponse.json({ error: owner.message }, { status: 409 });
   const ipAddress = getRawConnectingIp(request.headers);
-  const access = await getCtfAccess(ACTIVE_CTF_ID);
+  const access = await getCtfAccess((await getActiveCtfId()));
   if (!access.open) {
     recordServerLog({
       level: 'WARN',
@@ -96,7 +98,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   const challenge = await prisma.challenge.findFirst({
-    where: { id, ctfId: ACTIVE_CTF_ID, isVisible: true },
+    where: { id, ctfId: (await getActiveCtfId()), isVisible: true, category: { isVisible: true } },
     select: {
       id: true,
       title: true,
@@ -108,9 +110,13 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       flag: true,
       dynamicFlag: true,
       solveCount: true,
+      prerequisiteIds: true,
     },
   });
   if (!challenge) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
+  if (session.user.role !== 'ADMIN' && !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+    return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
+  }
 
   const submittedFlag = parsed.data.flag.trim();
   const expectedFlag = challenge.dynamicFlag ? dynamicFlag(challenge.id, owner) : challenge.flag;

@@ -1,8 +1,9 @@
+// Checked
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { challengeInputSchema, deriveChallengeSummary } from '@/lib/challenge-input';
 import { getAdminChallenges } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
   }
 
   const category = await prisma.category.findFirst({
-    where: { id: parsed.data.categoryId, ctfId: ACTIVE_CTF_ID },
+    where: { id: parsed.data.categoryId, ctfId: (await getActiveCtfId()) },
     select: { id: true, name: true },
   });
   if (!category) return NextResponse.json({ error: '카테고리를 찾을 수 없습니다.' }, { status: 400 });
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
       data: {
         ...data,
         summary: data.summary || deriveChallengeSummary(data.description),
-        ctfId: ACTIVE_CTF_ID,
+        ctfId: (await getActiveCtfId()),
         flag,
         usesVm,
         usesCompose: usesVm && usesCompose,

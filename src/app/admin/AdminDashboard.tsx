@@ -1,3 +1,4 @@
+// Checked
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +11,8 @@ import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
 import AdminUsers from './AdminUsers';
 import AdminRegistration from './AdminRegistration';
+import AdminSeasons from './AdminSeasons';
+import PrerequisiteModal from '@/components/PrerequisiteModal';
 import type { AdminRegistrationPayload } from '@/lib/admin-registration';
 
 type NavItem = 'event' | 'users' | 'registration' | 'categories' | 'challenges' | 'logs';
@@ -31,6 +34,7 @@ type ChallengeForm = {
   instancePort: string;
   connectionType: AdminChallenge['connectionType'];
   connectionUrl: string;
+  prerequisiteIds: string[];
 };
 
 const navItems: { id: NavItem; label: string }[] = [
@@ -60,6 +64,7 @@ function emptyChallenge(categoryId = ''): ChallengeForm {
     instancePort: '',
     connectionType: 'HTTP',
     connectionUrl: '',
+    prerequisiteIds: [],
   };
 }
 
@@ -113,6 +118,7 @@ export default function AdminDashboard({
   const [challenges, setChallenges] = useState(initialChallenges);
   const [activeNav, setActiveNav] = useState<NavItem>('challenges');
   const [newCategory, setNewCategory] = useState('');
+  const [newCategorySlug, setNewCategorySlug] = useState('');
   const [notice, setNoticeMessage] = useState('');
   const [noticeTone, setNoticeTone] = useState<'neutral' | 'error'>('neutral');
   const [isDirty, setIsDirty] = useState(false);
@@ -123,6 +129,7 @@ export default function AdminDashboard({
   const [initialChallengeForm, setInitialChallengeForm] = useState<ChallengeForm>(() => emptyChallenge(initialCategories[0]?.id));
   const [challengeFile, setChallengeFile] = useState<File | null>(null);
   const [deploymentFile, setDeploymentFile] = useState<File | null>(null);
+  const [isPrereqModalOpen, setIsPrereqModalOpen] = useState(false);
   const [schedule, setSchedule] = useState(initialSchedule);
   const [logs, setLogs] = useState<AdminLogsPayload>(initialLogs);
   const [logTab, setLogTab] = useState<'server' | 'submissions' | 'instances'>('server');
@@ -195,12 +202,13 @@ export default function AdminDashboard({
       const response = await fetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newCategory }),
+        body: JSON.stringify({ name: newCategory, slug: newCategorySlug.trim() || undefined }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '카테고리를 추가하지 못했습니다.');
       setCategories(payload.categories);
       setNewCategory('');
+      setNewCategorySlug('');
       setIsDirty(false);
       setNotice('새 카테고리가 참가자 화면에 반영되었습니다.');
     } catch (error) {
@@ -302,6 +310,7 @@ export default function AdminDashboard({
       instancePort: challenge.instancePort ? String(challenge.instancePort) : '',
       connectionType: challenge.connectionType,
       connectionUrl: challenge.connectionUrl,
+      prerequisiteIds: challenge.prerequisiteIds ?? [],
     };
     setIsChallengeEditorOpen(true);
     setEditingChallengeId(challenge.id);
@@ -401,8 +410,8 @@ export default function AdminDashboard({
 
   const saveChallenge = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!deploymentFile && !editingChallenge?.deploymentName) {
-      setNotice('Deploy ZIP을 선택해 주세요.', 'error');
+    if (challengeForm.usesVm && !deploymentFile && !editingChallenge?.deploymentName) {
+      setNotice('Instance를 사용하려면 Deploy ZIP을 선택해 주세요.', 'error');
       return;
     }
     const instanceConfigurationChanged = Boolean(editingChallenge && challengeForm.usesVm && (
@@ -612,6 +621,7 @@ export default function AdminDashboard({
         </header>
 
         {activeNav === 'event' && (
+          <>
           <section className="admin-panel event-admin-panel">
             <div className="admin-panel-heading">
               <div><h3>운영 시간</h3><p>한국 표준시(KST) 기준</p></div>
@@ -631,6 +641,8 @@ export default function AdminDashboard({
               <div className="challenge-form-actions"><p className={`admin-notice ${noticeTone}`} aria-live="polite">{notice}</p><button className="button button-primary" disabled={isSaving}>{isSaving ? '저장 중…' : '일정 저장'}</button></div>
             </form>
           </section>
+          <AdminSeasons />
+          </>
         )}
 
         {activeNav === 'categories' && (
@@ -640,6 +652,8 @@ export default function AdminDashboard({
               <form onSubmit={(event) => { event.preventDefault(); void addCategory(); }} className="add-category-form">
                 <label htmlFor="new-category" className="sr-only">새 카테고리명</label>
                 <input id="new-category" name="newCategory" autoComplete="off" disabled={isSaving || isDirty} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={isDirty ? '변경사항을 먼저 저장하세요' : '카테고리 이름…'} />
+                <label htmlFor="new-category-slug" className="sr-only">새 카테고리 주소</label>
+                <input id="new-category-slug" name="newCategorySlug" autoComplete="off" disabled={isSaving || isDirty} value={newCategorySlug} onChange={(event) => setNewCategorySlug(event.target.value)} placeholder="주소 (예: web)" />
                 <button type="submit" disabled={isSaving || isDirty}>추가</button>
               </form>
             </div>
@@ -796,7 +810,7 @@ export default function AdminDashboard({
                       <small>최대 50MB</small>
                     </span>
                     <label className="file-picker">
-                      <input name="deploymentFile" required={!editingChallenge?.deploymentName} type="file" accept=".zip,application/zip" onChange={(event) => setDeploymentFile(event.target.files?.[0] ?? null)} />
+                      <input name="deploymentFile" required={challengeForm.usesVm && !editingChallenge?.deploymentName} type="file" accept=".zip,application/zip" onChange={(event) => setDeploymentFile(event.target.files?.[0] ?? null)} />
                       <span className={!deploymentFile && editingChallenge ? `deployment-file-status ${deploymentStatusCopy[editingChallenge.deploymentStatus].tone}` : undefined}>
                         {deploymentFile?.name || (editingChallenge?.usesVm && editingChallenge.deploymentStatus !== 'NONE'
                           ? deploymentStatusCopy[editingChallenge.deploymentStatus].label
@@ -832,16 +846,91 @@ export default function AdminDashboard({
               <div className="form-field wide">
                 <span className="field-label-row">
                   <strong>플래그</strong>
-                  <label className={challengeForm.dynamicFlag ? 'inline-check is-checked' : 'inline-check'}>
-                    <input type="checkbox" checked={challengeForm.dynamicFlag} onChange={(event) => setChallengeForm({ ...challengeForm, dynamicFlag: event.target.checked })} />
-                    <span aria-hidden="true" />
-                    팀/개인별 Dynamic flag
-                  </label>
                   {!editingChallengeId
-                    ? <small>{challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력'}</small>
-                    : !editingChallenge?.flag && <small>기존 플래그 없음 · 입력 필요</small>}
+                    ? <small>{challengeForm.dynamicFlag ? '팀/개인별 자동 생성' : (challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력')}</small>
+                    : !editingChallenge?.flag && !challengeForm.dynamicFlag && <small>기존 플래그 없음 · 입력 필요</small>}
                 </span>
-                <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
+                <div className="flag-input-group">
+                  <div className="flag-mode-toggle" role="radiogroup" aria-label="플래그 방식">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!challengeForm.dynamicFlag}
+                      className={!challengeForm.dynamicFlag ? 'is-active' : undefined}
+                      onClick={() => setChallengeForm({ ...challengeForm, dynamicFlag: false })}
+                    >
+                      Static
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={challengeForm.dynamicFlag}
+                      className={challengeForm.dynamicFlag ? 'is-active' : undefined}
+                      onClick={() => setChallengeForm({ ...challengeForm, dynamicFlag: true })}
+                    >
+                      Dynamic
+                    </button>
+                  </div>
+                  <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성됩니다' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
+                </div>
+              </div>
+
+              <div className="form-field wide">
+                <span className="field-label-row">
+                  <strong>선행 문제 (Requirements)</strong>
+                  <small>선택한 문제를 모두 해결해야 이 문제가 열립니다.</small>
+                </span>
+                {(() => {
+                  const otherChallenges = challenges.filter((c) => c.id !== editingChallengeId);
+                  const selectedPrereqs = challengeForm.prerequisiteIds
+                    .map((pid) => challenges.find((c) => c.id === pid))
+                    .filter((c): c is AdminChallenge => Boolean(c));
+                  return (
+                    <>
+                      <div className="prereq-bar">
+                        <div className="prereq-selected-list">
+                          {selectedPrereqs.length === 0 ? (
+                            <span className="prereq-empty-text">설정된 선행 문제 없음</span>
+                          ) : (
+                            selectedPrereqs.map((item) => (
+                              <span key={item.id} className="prereq-tag">
+                                <span>[{item.category}] {item.title}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`${item.title} 선행 문제 제거`}
+                                  onClick={() => setChallengeForm({
+                                    ...challengeForm,
+                                    prerequisiteIds: challengeForm.prerequisiteIds.filter((pid) => pid !== item.id),
+                                  })}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="button button-ghost"
+                          disabled={otherChallenges.length === 0}
+                          onClick={() => setIsPrereqModalOpen(true)}
+                        >
+                          선행 문제 선택
+                        </button>
+                      </div>
+                      {isPrereqModalOpen && (
+                        <PrerequisiteModal
+                          key={`${editingChallengeId ?? 'new'}-${challengeForm.prerequisiteIds.join(',')}`}
+                          open={isPrereqModalOpen}
+                          challenges={otherChallenges}
+                          selectedIds={challengeForm.prerequisiteIds}
+                          onApply={(ids) => setChallengeForm({ ...challengeForm, prerequisiteIds: ids })}
+                          onClose={() => setIsPrereqModalOpen(false)}
+                        />
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               <label className="wide">

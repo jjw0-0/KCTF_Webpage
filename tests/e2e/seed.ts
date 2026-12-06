@@ -96,13 +96,19 @@ try {
       expiresAt: new Date(Date.now() + 60 * 60_000),
     },
   });
-  await prisma.user.upsert({
+  const adminPasswordHash = await bcrypt.hash('e2e-password-123', 10);
+  const adminUser = await prisma.user.upsert({
     where: { email: 'e2e-admin@example.test' },
     create: {
       email: 'e2e-admin@example.test', username: 'e2e_admin',
-      passwordHash: await bcrypt.hash('e2e-password-123', 10), role: 'ADMIN',
+      passwordHash: adminPasswordHash, role: 'ADMIN',
     },
     update: { role: 'ADMIN' },
+  });
+  await prisma.adminAccount.upsert({
+    where: { loginId: 'e2e_admin' },
+    create: { loginId: 'e2e_admin', passwordHash: adminPasswordHash, userId: adminUser.id },
+    update: { passwordHash: adminPasswordHash, userId: adminUser.id },
   });
   console.log('Seeded isolated E2E fixtures.');
 } finally {

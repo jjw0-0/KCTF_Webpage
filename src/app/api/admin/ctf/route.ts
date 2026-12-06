@@ -1,8 +1,9 @@
+// Checked
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { ctfScheduleInputSchema, getCtfSchedule, parseKoreanLocalDateTime } from '@/lib/ctf-schedule';
 import { removeAllOwnerInstances } from '@/lib/owner-instance';
 import { prisma } from '@/lib/prisma';
@@ -27,12 +28,12 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? '일정을 확인해 주세요.' }, { status: 400 });
   }
 
-  const current = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
+  const current = await prisma.cTF.findUnique({ where: { id: (await getActiveCtfId()) }, select: { mode: true } });
   if (!current) return NextResponse.json({ error: '대회를 찾을 수 없습니다.' }, { status: 404 });
   if (current.mode !== parsed.data.mode) await removeAllOwnerInstances();
 
   await prisma.cTF.update({
-    where: { id: ACTIVE_CTF_ID },
+    where: { id: (await getActiveCtfId()) },
     data: {
       mode: parsed.data.mode,
       status: parsed.data.status,

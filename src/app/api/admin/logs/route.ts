@@ -1,3 +1,4 @@
+// Checked
 import { NextResponse } from 'next/server';
 import { isCurrentUserAdmin } from '@/lib/admin-auth';
 import { getAdminLogs, recordServerLog } from '@/lib/admin-logs';
