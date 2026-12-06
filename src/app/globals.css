@@ -466,15 +466,15 @@ a.archive-card:hover { transform: translateY(-3px); border-color: rgba(77,224,16
 .archive-detail-hero { border: 1px solid var(--line); border-radius: 14px; padding: 28px; margin-bottom: 24px; background: radial-gradient(circle at 90% 10%, rgba(77,224,167,.1), transparent 45%), color-mix(in srgb, var(--panel) 94%, transparent); }
 .archive-detail-stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; color: var(--text-secondary); font-size: 13px; }
 
-.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.header-brand-divider { color: var(--line-strong); font-size: 16px; font-weight: 300; user-select: none; }
-.header-season-switcher { width: auto; }
-.header-season-switcher .ui-select-trigger { min-height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; gap: 5px; background: transparent; color: var(--text-secondary); }
+.header-primary { position: relative; }
+.header-season-switcher { position: absolute; right: calc(100% + 22px); top: 50%; transform: translateY(-50%); width: auto; }
+.header-season-switcher .ui-select-trigger { min-height: 30px; padding: 0 11px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px; font: 500 12px var(--font-mono), monospace; letter-spacing: .01em; gap: 7px; background: rgba(255,255,255,.03); color: var(--text-primary); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); white-space: nowrap; }
+.header-season-switcher .ui-select-trigger > span { display: inline-flex; align-items: center; gap: 7px; }
+.header-season-switcher .ui-select-trigger > span::before { width: 6px; height: 6px; border-radius: 50%; content: ""; background: var(--green); box-shadow: 0 0 8px rgba(77,224,167,.75); }
 .header-season-switcher .ui-select-trigger:hover,
-.header-season-switcher .ui-select-trigger[aria-expanded="true"] { border-color: var(--line); background: var(--field-surface); color: var(--text-primary); }
-.header-season-switcher .ui-select-trigger svg { width: 13px; height: 13px; stroke: currentColor; }
-@media (max-width: 680px) {
-  .header-brand-divider,
+.header-season-switcher .ui-select-trigger[aria-expanded="true"] { border-color: rgba(77,224,167,.48); background: rgba(77,224,167,.07); color: #fff; }
+.header-season-switcher .ui-select-trigger svg { width: 12px; height: 12px; stroke: var(--text-secondary); }
+@media (max-width: 780px) {
   .header-season-switcher { display: none; }
 }
 
