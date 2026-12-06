@@ -792,7 +792,7 @@ export default function AdminDashboard({
 
                 <div className="admin-file-field deployment-file-field">
                     <span className="field-label-row">
-                      <strong>Deploy ZIP{!challengeForm.usesVm ? ' (선택)' : ''}</strong>
+                      <strong>Deploy ZIP</strong>
                       <small>최대 50MB</small>
                     </span>
                     <label className="file-picker">
