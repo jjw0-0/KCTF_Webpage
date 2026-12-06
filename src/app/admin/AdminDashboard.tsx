@@ -11,6 +11,7 @@ import type { CtfSchedule } from '@/lib/ctf-schedule';
 import AdminUsers from './AdminUsers';
 import AdminRegistration from './AdminRegistration';
 import AdminSeasons from './AdminSeasons';
+import PrerequisiteModal from '@/components/PrerequisiteModal';
 import type { AdminRegistrationPayload } from '@/lib/admin-registration';
 
 type NavItem = 'event' | 'users' | 'registration' | 'categories' | 'challenges' | 'logs';
@@ -127,6 +128,7 @@ export default function AdminDashboard({
   const [initialChallengeForm, setInitialChallengeForm] = useState<ChallengeForm>(() => emptyChallenge(initialCategories[0]?.id));
   const [challengeFile, setChallengeFile] = useState<File | null>(null);
   const [deploymentFile, setDeploymentFile] = useState<File | null>(null);
+  const [isPrereqModalOpen, setIsPrereqModalOpen] = useState(false);
   const [schedule, setSchedule] = useState(initialSchedule);
   const [logs, setLogs] = useState<AdminLogsPayload>(initialLogs);
   const [logTab, setLogTab] = useState<'server' | 'submissions' | 'instances'>('server');
@@ -878,47 +880,54 @@ export default function AdminDashboard({
                   <small>선택한 문제를 모두 해결해야 이 문제가 열립니다.</small>
                 </span>
                 {(() => {
-                  const available = challenges.filter(
-                    (c) => c.id !== editingChallengeId && !challengeForm.prerequisiteIds.includes(c.id),
-                  );
+                  const otherChallenges = challenges.filter((c) => c.id !== editingChallengeId);
                   const selectedPrereqs = challengeForm.prerequisiteIds
                     .map((pid) => challenges.find((c) => c.id === pid))
                     .filter((c): c is AdminChallenge => Boolean(c));
                   return (
-                    <div className="prereq-control">
-                      <SelectControl
-                        ariaLabel="선행 문제 추가"
-                        value=""
-                        disabled={available.length === 0}
-                        options={[
-                          { value: '', label: available.length === 0 ? '추가 가능한 문제 없음' : '선행 문제 선택…' },
-                          ...available.map((item) => ({ value: item.id, label: `[${item.category}] ${item.title}` })),
-                        ]}
-                        onChange={(id) => {
-                          if (!id) return;
-                          setChallengeForm({ ...challengeForm, prerequisiteIds: [...challengeForm.prerequisiteIds, id] });
-                        }}
-                      />
-                      {selectedPrereqs.length > 0 && (
+                    <>
+                      <div className="prereq-bar">
                         <div className="prereq-selected-list">
-                          {selectedPrereqs.map((item) => (
-                            <span key={item.id} className="prereq-tag">
-                              <span>[{item.category}] {item.title}</span>
-                              <button
-                                type="button"
-                                aria-label={`${item.title} 선행 문제 제거`}
-                                onClick={() => setChallengeForm({
-                                  ...challengeForm,
-                                  prerequisiteIds: challengeForm.prerequisiteIds.filter((pid) => pid !== item.id),
-                                })}
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
+                          {selectedPrereqs.length === 0 ? (
+                            <span className="prereq-empty-text">설정된 선행 문제 없음</span>
+                          ) : (
+                            selectedPrereqs.map((item) => (
+                              <span key={item.id} className="prereq-tag">
+                                <span>[{item.category}] {item.title}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`${item.title} 선행 문제 제거`}
+                                  onClick={() => setChallengeForm({
+                                    ...challengeForm,
+                                    prerequisiteIds: challengeForm.prerequisiteIds.filter((pid) => pid !== item.id),
+                                  })}
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))
+                          )}
                         </div>
+                        <button
+                          type="button"
+                          className="button button-ghost"
+                          disabled={otherChallenges.length === 0}
+                          onClick={() => setIsPrereqModalOpen(true)}
+                        >
+                          선행 문제 선택
+                        </button>
+                      </div>
+                      {isPrereqModalOpen && (
+                        <PrerequisiteModal
+                          key={`${editingChallengeId ?? 'new'}-${challengeForm.prerequisiteIds.join(',')}`}
+                          open={isPrereqModalOpen}
+                          challenges={otherChallenges}
+                          selectedIds={challengeForm.prerequisiteIds}
+                          onApply={(ids) => setChallengeForm({ ...challengeForm, prerequisiteIds: ids })}
+                          onClose={() => setIsPrereqModalOpen(false)}
+                        />
                       )}
-                    </div>
+                    </>
                   );
                 })()}
               </div>
