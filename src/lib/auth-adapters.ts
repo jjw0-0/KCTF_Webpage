@@ -1,23 +1,14 @@
-import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
 import { RegistrationError } from '@/lib/registration-policy';
 
-export type Identity = { provider: 'local'; userId: string } | { provider: 'kgu'; studentId: string; realName: string };
-export interface AuthenticationAdapter {
-  authenticate(credentials: Record<string, unknown>): Promise<Identity | null>;
-}
+export const INVALID_CREDENTIALS_ERROR = '학번 또는 비밀번호가 올바르지 않습니다.';
 
-export class LocalAuthenticationAdapter implements AuthenticationAdapter {
-  async authenticate(credentials: Record<string, unknown>): Promise<Identity | null> {
-    const parsed = z.object({ email: z.string().trim().toLowerCase().email().max(254), password: z.string().min(8).max(128) }).safeParse(credentials);
-    if (!parsed.success) return null;
-    const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-    if (!user?.passwordHash) return null;
-    if (!await bcrypt.compare(parsed.data.password, user.passwordHash)) return null;
-    return { provider: 'local', userId: user.id };
-  }
-}
+export type Identity = { provider: 'kgu'; studentId: string; realName: string };
+
+export const loginCredentialsSchema = z.object({
+  loginId: z.string().trim().min(1).max(100),
+  password: z.string().min(1).max(256),
+});
 
 export const studentCredentialsSchema = z.object({
   studentId: z.string().trim().regex(/^\d{8,12}$/),
@@ -25,7 +16,7 @@ export const studentCredentialsSchema = z.object({
 });
 
 // Only return the requested fields; upstream profile data and errors never enter logs or sessions.
-export class KguAuthenticationAdapter implements AuthenticationAdapter {
+export class KguAuthenticationAdapter {
   constructor(private endpoint = process.env.KGU_API_URL ?? 'http://kgu-auth:8000', private transport: typeof fetch = fetch) {}
 
   private async post(path: string, credentials: { studentId: string; password: string }): Promise<unknown> {
@@ -37,7 +28,7 @@ export class KguAuthenticationAdapter implements AuthenticationAdapter {
         signal: AbortSignal.timeout(60_000),
       });
     } catch { throw new RegistrationError('학교 인증 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.', 503); }
-    if (response.status === 400) throw new RegistrationError('학번 또는 학교 계정 비밀번호가 올바르지 않습니다.', 401);
+    if (response.status === 400) throw new RegistrationError(INVALID_CREDENTIALS_ERROR, 401);
     if (!response.ok) throw new RegistrationError('학교 인증 정보를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.', 503);
     try { return await response.json(); }
     catch { throw new RegistrationError('학교 인증 응답을 확인하지 못했습니다.', 503); }

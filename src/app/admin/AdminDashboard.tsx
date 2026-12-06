@@ -401,8 +401,8 @@ export default function AdminDashboard({
 
   const saveChallenge = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!deploymentFile && !editingChallenge?.deploymentName) {
-      setNotice('Deploy ZIP을 선택해 주세요.', 'error');
+    if (challengeForm.usesVm && !deploymentFile && !editingChallenge?.deploymentName) {
+      setNotice('Instance를 사용하려면 Deploy ZIP을 선택해 주세요.', 'error');
       return;
     }
     const instanceConfigurationChanged = Boolean(editingChallenge && challengeForm.usesVm && (
@@ -792,11 +792,11 @@ export default function AdminDashboard({
 
                 <div className="admin-file-field deployment-file-field">
                     <span className="field-label-row">
-                      <strong>Deploy ZIP</strong>
+                      <strong>Deploy ZIP{!challengeForm.usesVm ? ' (선택)' : ''}</strong>
                       <small>최대 50MB</small>
                     </span>
                     <label className="file-picker">
-                      <input name="deploymentFile" required={!editingChallenge?.deploymentName} type="file" accept=".zip,application/zip" onChange={(event) => setDeploymentFile(event.target.files?.[0] ?? null)} />
+                      <input name="deploymentFile" required={challengeForm.usesVm && !editingChallenge?.deploymentName} type="file" accept=".zip,application/zip" onChange={(event) => setDeploymentFile(event.target.files?.[0] ?? null)} />
                       <span className={!deploymentFile && editingChallenge ? `deployment-file-status ${deploymentStatusCopy[editingChallenge.deploymentStatus].tone}` : undefined}>
                         {deploymentFile?.name || (editingChallenge?.usesVm && editingChallenge.deploymentStatus !== 'NONE'
                           ? deploymentStatusCopy[editingChallenge.deploymentStatus].label
@@ -830,16 +830,18 @@ export default function AdminDashboard({
               </div>
 
               <div className="form-field wide">
-                <span className="field-label-row">
-                  <strong>플래그</strong>
+                <span className="field-label-row flag-label-row">
+                  <span className="flag-label-title">
+                    <strong>플래그</strong>
+                    {!editingChallengeId
+                      ? <small>{challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력'}</small>
+                      : !editingChallenge?.flag && <small>기존 플래그 없음 · 입력 필요</small>}
+                  </span>
                   <label className={challengeForm.dynamicFlag ? 'inline-check is-checked' : 'inline-check'}>
                     <input type="checkbox" checked={challengeForm.dynamicFlag} onChange={(event) => setChallengeForm({ ...challengeForm, dynamicFlag: event.target.checked })} />
                     <span aria-hidden="true" />
                     팀/개인별 Dynamic flag
                   </label>
-                  {!editingChallengeId
-                    ? <small>{challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력'}</small>
-                    : !editingChallenge?.flag && <small>기존 플래그 없음 · 입력 필요</small>}
                 </span>
                 <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
               </div>

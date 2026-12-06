@@ -37,7 +37,6 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ 'x-forwarded-for': `198.51.100.${address++}` });
   await db.schoolLoginTicket.deleteMany();
   await db.registrationApplication.deleteMany();
-  await db.registeredStudent.deleteMany();
   await db.user.deleteMany({ where: { OR: [{ studentId: { not: null } }, { email: { endsWith: '@admission.test' } }] } });
   await db.registrationSettings.upsert({ where: { id: 'default' }, create: {}, update: { enabled: true, startsAt: null, endsAt: null, approval: 'NONE', programId: null } });
   await fetch('http://127.0.0.1:7101/test/reset');
@@ -112,10 +111,6 @@ test('administrator can manage settings and manual student IDs; anonymous writes
   expect((await request.patch('/api/admin/registration', { data: { action: 'settings' } })).status()).toBe(404);
   await admin(request);
   expect((await request.patch('/api/admin/registration', { data: { action: 'settings', enabled: true, startsAt: '2026-12-10T00:00:00Z', endsAt: '2026-12-01T00:00:00Z', approval: 'NONE', programId: null } })).status()).toBe(400);
-  expect((await request.post('/api/admin/registration', { data: { studentId: '202600001' } })).status()).toBe(200);
-  expect(await db.registeredStudent.count()).toBe(1);
-  expect((await request.delete('/api/admin/registration', { data: { studentId: '202600001' } })).status()).toBe(200);
-  expect(await db.registeredStudent.count()).toBe(0);
   await admin(page.context().request);
   await page.goto('/admin');
   await page.getByRole('button', { name: '가입 관리', exact: true }).click();

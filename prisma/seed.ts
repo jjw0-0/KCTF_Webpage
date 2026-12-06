@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { defaultCategories } from '../src/lib/platform-data';
@@ -61,6 +62,27 @@ async function main() {
       });
       console.log(`Promoted configured admin studentId=${studentId}.`);
     }
+  }
+
+  const adminLoginId = process.env.ADMIN_LOGIN_ID?.trim();
+  const adminLoginPassword = process.env.ADMIN_LOGIN_PASSWORD;
+  if (adminLoginId && adminLoginPassword) {
+    const passwordHash = await bcrypt.hash(adminLoginPassword, 10);
+    const existingAdmin = await prisma.adminAccount.findUnique({ where: { loginId: adminLoginId } });
+    if (existingAdmin) {
+      await prisma.adminAccount.update({ where: { id: existingAdmin.id }, data: { passwordHash } });
+      await prisma.user.update({ where: { id: existingAdmin.userId }, data: { role: 'ADMIN' } });
+    } else {
+      const user = await prisma.user.upsert({
+        where: { username: adminLoginId },
+        create: { username: adminLoginId, role: 'ADMIN' },
+        update: { role: 'ADMIN' },
+      });
+      await prisma.adminAccount.create({
+        data: { loginId: adminLoginId, passwordHash, userId: user.id },
+      });
+    }
+    console.log(`Configured admin account loginId=${adminLoginId}.`);
   }
 
   console.log(bootstrapDefaults
