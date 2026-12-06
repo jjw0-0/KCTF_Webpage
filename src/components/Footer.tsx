@@ -16,9 +16,6 @@ export default function Footer() {
           Dev by <span className="text-[#4de0a7]">jjw</span>
         </p>
         <div className="flex items-center gap-5 text-sm text-white/60">
-          <Link href="/archive" className="hover:text-[#4de0a7] transition-colors">
-            Archive
-          </Link>
           <Link
             href="https://github.com/jjw0-0"
             target="_blank"
