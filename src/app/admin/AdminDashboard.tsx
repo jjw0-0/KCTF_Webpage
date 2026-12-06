@@ -877,33 +877,50 @@ export default function AdminDashboard({
                   <strong>선행 문제 (Requirements)</strong>
                   <small>선택한 문제를 모두 해결해야 이 문제가 열립니다.</small>
                 </span>
-                {challenges.filter((c) => c.id !== editingChallengeId).length === 0 ? (
-                  <small style={{ color: 'var(--text-secondary)' }}>선택 가능한 다른 문제가 없습니다.</small>
-                ) : (
-                  <div className="prereq-picker">
-                    {challenges
-                      .filter((c) => c.id !== editingChallengeId)
-                      .map((item) => {
-                        const checked = challengeForm.prerequisiteIds.includes(item.id);
-                        return (
-                          <label key={item.id} className={checked ? 'inline-check is-checked' : 'inline-check'}>
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(event) => {
-                                const next = event.target.checked
-                                  ? [...challengeForm.prerequisiteIds, item.id]
-                                  : challengeForm.prerequisiteIds.filter((pid) => pid !== item.id);
-                                setChallengeForm({ ...challengeForm, prerequisiteIds: next });
-                              }}
-                            />
-                            <span aria-hidden="true" />
-                            [{item.category}] {item.title}
-                          </label>
-                        );
-                      })}
-                  </div>
-                )}
+                {(() => {
+                  const available = challenges.filter(
+                    (c) => c.id !== editingChallengeId && !challengeForm.prerequisiteIds.includes(c.id),
+                  );
+                  const selectedPrereqs = challengeForm.prerequisiteIds
+                    .map((pid) => challenges.find((c) => c.id === pid))
+                    .filter((c): c is AdminChallenge => Boolean(c));
+                  return (
+                    <div className="prereq-control">
+                      <SelectControl
+                        ariaLabel="선행 문제 추가"
+                        value=""
+                        disabled={available.length === 0}
+                        options={[
+                          { value: '', label: available.length === 0 ? '추가 가능한 문제 없음' : '선행 문제 선택…' },
+                          ...available.map((item) => ({ value: item.id, label: `[${item.category}] ${item.title}` })),
+                        ]}
+                        onChange={(id) => {
+                          if (!id) return;
+                          setChallengeForm({ ...challengeForm, prerequisiteIds: [...challengeForm.prerequisiteIds, id] });
+                        }}
+                      />
+                      {selectedPrereqs.length > 0 && (
+                        <div className="prereq-selected-list">
+                          {selectedPrereqs.map((item) => (
+                            <span key={item.id} className="prereq-tag">
+                              <span>[{item.category}] {item.title}</span>
+                              <button
+                                type="button"
+                                aria-label={`${item.title} 선행 문제 제거`}
+                                onClick={() => setChallengeForm({
+                                  ...challengeForm,
+                                  prerequisiteIds: challengeForm.prerequisiteIds.filter((pid) => pid !== item.id),
+                                })}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <label className="wide">

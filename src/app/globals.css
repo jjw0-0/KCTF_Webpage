@@ -696,7 +696,11 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 @media (max-width: 640px) {
   .flag-input-group { grid-template-columns: 1fr; }
 }
-.prereq-picker { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.prereq-control { display: flex; flex-direction: column; gap: 10px; }
+.prereq-selected-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.prereq-tag { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px 0 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--field-surface); color: var(--text-primary); font-size: 12px; }
+.prereq-tag button { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 3px; background: transparent; color: var(--text-secondary); font-size: 14px; line-height: 1; cursor: pointer; }
+.prereq-tag button:hover { background: rgba(255,255,255,.08); color: var(--text-primary); }
 .stacked-card.is-locked { opacity: .55; cursor: not-allowed; }
 .stacked-card-lock-note { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .challenge-form .inline-check, .inline-check { position: relative; display: inline-flex; width: auto; min-height: 30px; cursor: pointer; flex-direction: row; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 10px; background: var(--field-surface); color: var(--text-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
