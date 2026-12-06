@@ -39,13 +39,12 @@ async function main() {
       await prisma.adminAccount.update({ where: { id: existingAdmin.id }, data: { passwordHash } });
       await prisma.user.update({ where: { id: existingAdmin.userId }, data: { role: 'ADMIN' } });
     } else {
-      const user = await prisma.user.upsert({
-        where: { username: adminLoginId },
-        create: { username: adminLoginId, role: 'ADMIN' },
-        update: { role: 'ADMIN' },
-      });
-      await prisma.adminAccount.create({
-        data: { loginId: adminLoginId, passwordHash, userId: user.id },
+      await prisma.user.create({
+        data: {
+          username: adminLoginId,
+          role: 'ADMIN',
+          adminAccount: { create: { loginId: adminLoginId, passwordHash } },
+        },
       });
     }
     console.log(`Configured admin account loginId=${adminLoginId}.`);

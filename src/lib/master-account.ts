@@ -1,6 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-// A dedicated identity prevents a matching participant nickname from being promoted.
 export const MASTER_USER_ID = 'kctf-env-master';
 
 type Environment = Record<string, string | undefined>;
@@ -12,7 +11,6 @@ export function getMasterConfig(env: Environment = process.env) {
   if (!username || username.length > 254
     || !password || password.length < 12 || password.length > 256 || !secret) return null;
 
-  // Key the version so it cannot serve as an unkeyed password verifier.
   const version = createHmac('sha256', secret).update(JSON.stringify([username, password])).digest('hex');
   return { username, password, version };
 }
