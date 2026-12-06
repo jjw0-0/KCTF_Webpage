@@ -5,7 +5,7 @@ import { getMasterConfig, isMasterSessionValid, isMasterUsername, MASTER_USER_ID
 const env = { MASTER_USERNAME: '운영_master', MASTER_PASSWORD: 'master-test-password-123', AUTH_SECRET: 'master-test-only-session-secret' };
 
 test('master login accepts email identifiers independently of nickname rules', () => {
-  for (const username of ['operator@example.test', 'operator.with-a-long-name@example.test']) {
+  for (const username of ['operator@example.test', 'operator.with-a-long-name@example.test', 'a'.repeat(254)]) {
     const configured = { ...env, MASTER_USERNAME: username };
     assert.ok(getMasterConfig(configured));
     assert.equal(isMasterUsername(username, configured), true);
@@ -24,9 +24,9 @@ test('shared login recognizes the reserved identity before password verification
   assert.equal(verifyMasterCredentials({ username: '202600001', password: 'incorrect' }, numeric), null);
 });
 
-test('master authentication requires complete valid configuration and exact credentials in either provider', () => {
-  for (const AUTH_PROVIDER of ['local', 'kgu']) {
-    const config = { ...env, AUTH_PROVIDER };
+test('master credentials are independent of configured administrator student IDs', () => {
+  for (const ADMIN_STUDENT_IDS of ['', '202600001,202600099']) {
+    const config = { ...env, ADMIN_STUDENT_IDS };
     assert.ok(verifyMasterCredentials({ username: env.MASTER_USERNAME, password: env.MASTER_PASSWORD }, config));
     for (const credentials of [
       {}, { email: env.MASTER_USERNAME, password: env.MASTER_PASSWORD },

@@ -15,7 +15,7 @@ createServer(async (request, response) => {
   if (request.url === '/v1/students/info') response.end(JSON.stringify({ name: '홍길동', phonenumber: 'DO-NOT-PERSIST', college: 'DO-NOT-PERSIST', department: null, major: null }));
   else if (/\/barun\/programs\/15269\/application$/.test(request.url)) {
     if (data.studentId === '202600006') await new Promise((resolve) => setTimeout(resolve, 1000));
-    response.end(JSON.stringify({ applied: true, status: data.studentId === '202600003' ? '승인대기' : '참여승인' }));
+    response.end(JSON.stringify({ applied: data.studentId !== '202600005', status: data.studentId === '202600005' ? null : data.studentId === '202600003' ? '승인대기' : '참여승인' }));
   }
   else { response.writeHead(404); response.end('{}'); }
 }).listen(7101, '127.0.0.1');
