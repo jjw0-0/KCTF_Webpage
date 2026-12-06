@@ -55,11 +55,14 @@ export default async function HomePage() {
 
           <div className="landing-actions">
             {isAuthenticated ? (
-              <Link href="/challenges">참가하기 <span aria-hidden="true">→</span></Link>
+              <>
+                <Link href="/challenges">참가하기 <span aria-hidden="true">→</span></Link>
+                <Link href="/archive">역대 아카이브</Link>
+              </>
             ) : (
               <>
-                <Link href="/login">로그인</Link>
-                <Link href="/register">참가하기 <span aria-hidden="true">→</span></Link>
+                <Link href="/login">로그인 <span aria-hidden="true">→</span></Link>
+                <Link href="/archive">역대 아카이브</Link>
               </>
             )}
           </div>
