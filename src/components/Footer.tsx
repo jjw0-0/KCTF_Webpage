@@ -1,3 +1,4 @@
+// Checked
 /**
  * 공용 푸터 컴포넌트
  * 모든 페이지에서 사용되는 하단 푸터
@@ -19,6 +20,7 @@ export default function Footer() {
           <Link
             href="https://github.com/jjw0-0"
             target="_blank"
+            rel="noopener noreferrer"
             className="hover:text-[#4de0a7] transition-colors flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,6 +31,7 @@ export default function Footer() {
           <Link
             href="https://www.instagram.com/jjw0__0"
             target="_blank"
+            rel="noopener noreferrer"
             className="hover:text-[#4de0a7] transition-colors flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">

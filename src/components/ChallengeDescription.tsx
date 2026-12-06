@@ -1,3 +1,4 @@
+// Checked
 import { memo } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import { getVideoSource, safeResourceUrl } from '@/lib/challenge-media';

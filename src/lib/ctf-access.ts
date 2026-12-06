@@ -1,3 +1,4 @@
+// Checked
 import { prisma } from '@/lib/prisma';
 
 export type CtfAccess = { open: true } | { open: false; reason: string };

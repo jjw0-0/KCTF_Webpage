@@ -1,3 +1,4 @@
+// Checked
 import { unstable_cache } from 'next/cache';
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
@@ -214,7 +215,7 @@ export async function fetchLeaderboardForCtf(targetCtfId?: string): Promise<Lead
   if (ctf?.mode === 'TEAM') {
     const scores = await prisma.solve.groupBy({
       by: ['ownerKey'],
-      where: { challenge: { ctfId }, teamId: { not: null } },
+      where: { challenge: { ctfId }, teamId: { not: null }, user: { role: 'USER' } },
       _sum: { points: true }, _count: { id: true }, _max: { solvedAt: true },
       orderBy: [{ _sum: { points: 'desc' } }, { _max: { solvedAt: 'asc' } }], take: 100,
     });

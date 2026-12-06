@@ -1,3 +1,4 @@
+// Checked
 import { prisma } from '@/lib/prisma';
 
 const FALLBACK_CTF_ID = 'kctf-2026';

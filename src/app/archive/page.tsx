@@ -1,3 +1,4 @@
+// Checked
 import Link from 'next/link';
 import PageLayout from '@/components/PageLayout';
 import { listCtfs } from '@/lib/ctf-season';

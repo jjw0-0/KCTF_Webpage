@@ -1,3 +1,4 @@
+// Checked
 export function safeResourceUrl(value: string): string | undefined {
   const url = value.trim();
   if (!url || /[\u0000-\u0020\\]/.test(url)) return undefined;

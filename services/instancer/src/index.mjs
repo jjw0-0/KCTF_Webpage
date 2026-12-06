@@ -1,3 +1,4 @@
+// Checked
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -92,7 +93,7 @@ function requireBearer(request, response, next) {
 }
 
 function safeSlug(value) {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9._-]{1,100}$/.test(value)) return null;
+  if (typeof value !== 'string' || value === '.' || value === '..' || !/^[a-zA-Z0-9._-]{1,100}$/.test(value)) return null;
   return value;
 }
 

@@ -1,3 +1,4 @@
+// Checked
 import { redirect } from 'next/navigation';
 
 type LegacyCtfPageProps = {

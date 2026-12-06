@@ -1,3 +1,4 @@
+// Checked
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
     })),
     prisma.category.deleteMany({
       where: {
-        ctfId: (await getActiveCtfId()),
-        id: { notIn: defaultCategories.map((category) => category.id) },
+        ctfId: activeCtfId,
+        id: { notIn: defaultCategories.map((category) => `${activeCtfId}-${category.id}`) },
         challenges: { none: {} },
       },
     }),

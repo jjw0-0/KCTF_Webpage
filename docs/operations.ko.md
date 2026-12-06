@@ -7,12 +7,12 @@
 도메인이 호스트를 가리키도록 설정하고, Docker Engine, Docker Compose, OpenSSL을 설치합니다. 배포 사용자는 Docker를 실행할 수 있어야 합니다. 함께 제공되는 Caddy를 위해 `80/tcp`, `443/tcp`, `443/udp` 포트를 사용할 수 있도록 한 뒤 실행하세요.
 
 ```bash
-./scripts/install.sh ctf.example.com
+./scripts/install.sh ctf.example.com 202312345
 ```
 
-설치 프로그램은 `.env.prod.local`이 없으면 소유자만 접근할 수 있는 권한으로 생성하고, 이미지를 빌드하고, Prisma 마이그레이션과 시드를 실행한 뒤 PostgreSQL, instancer, 앱, Caddy 순서로 시작합니다. 새 환경 파일은 `AUTH_PROVIDER=kgu`를 사용합니다. 설치 프로그램과 시드는 관리자 계정을 생성하거나 승격하지 않습니다. 최초 관리자 지정·승격 방식은 별도로 결정하며, 신규 설치만으로 누구에게도 관리자 권한을 부여하지 않습니다. 이후 실행에서는 기존 파일을 재사용합니다. 파일을 직접 만들었다면 권한을 직접 확인하세요. `.env.prod.local`을 백업하세요. 이 파일의 비밀값을 잃으면 세션이 무효화되거나 인스턴스 접근에 영향을 줄 수 있습니다.
+설치 프로그램은 `.env.prod.local`이 없으면 소유자만 접근할 수 있는 권한으로 생성하고, 이미지를 빌드하고, Prisma 마이그레이션과 시드를 실행한 뒤 PostgreSQL, instancer, 앱, Caddy 순서로 시작합니다. 두 번째 인자(또는 `ADMIN_STUDENT_IDS` 환경변수, 쉼표로 복수 지정 가능)로 전달한 학번이 최초 관리자로 등록됩니다. 이후 실행에서는 기존 파일을 재사용합니다. 파일을 직접 만들었다면 권한을 직접 확인하세요. `.env.prod.local`을 백업하세요. 이 파일의 비밀값을 잃으면 세션이 무효화되거나 인스턴스 접근에 영향을 줄 수 있습니다.
 
-시드는 `KCTF 2026` 대회가 아직 없을 때만 초기 대회와 기본 카테고리를 생성합니다. 회원가입이나 문제를 공개하기 전에 관리자 UI에서 일정과 대회 모드를 확인하세요.
+초기 시드는 기본 대회를 자동 생성하지 않으며, 관리자 UI에서 첫 시즌을 생성하면 자동으로 활성화됩니다. 회원가입이나 문제를 공개하기 전에 관리자 UI에서 일정과 대회 모드를 확인하세요.
 
 `arm64` 호스트에서는 `INSTANCER_INSTALL_AMD64_EMULATION=true`(기본값)가 최초 시작 시 `tonistiigi/binfmt`를 통해 QEMU `amd64` 에뮬레이션을 등록해 x86_64 문제 이미지를 실행할 수 있도록 합니다. 초기 실행 시 Docker Hub 접근이 필요합니다. `x86_64`(`amd64`) 호스트에서는 이 단계를 자동으로 건너뜁니다.
 
@@ -23,6 +23,7 @@
 | 설정 | 용도 |
 | --- | --- |
 | `DOMAIN` | 앱의 공개 호스트 이름 |
+| `ADMIN_STUDENT_IDS` | 최초 관리자 학번 목록 (쉼표 구분) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | 데이터베이스 인증 정보 |
 | `NEXTAUTH_SECRET` | 세션 서명 비밀값 |
 | `DYNAMIC_FLAG_SECRET` | 소유자별 동적 플래그 비밀값 |
@@ -39,7 +40,7 @@
 
 ## 기존 리버스 프록시 사용
 
-호스트에서 관리하는 프록시를 사용하려면 배포 스크립트를 실행하기 전에 `.env.prod.local`을 직접 만드세요. `DOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, `INSTANCER_PUBLIC_HOST`를 운영용 값으로 설정합니다. 인증 기본값은 `kgu`이며 이메일/비밀번호 계정을 사용하려면 `AUTH_PROVIDER=local`을 명시합니다. 기존 `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD` 설정은 더 이상 사용하지 않습니다. `openssl rand -hex 32`로 서로 다른 비밀값을 생성하고, 파일 접근 권한을 배포 사용자로 제한한 뒤(`chmod 600 .env.prod.local`), 안전한 복사본을 보관하세요. `.env.example`의 개발용 비밀번호를 복사하지 마세요. 그다음 실행합니다.
+호스트에서 관리하는 프록시를 사용하려면 배포 스크립트를 실행하기 전에 `.env.prod.local`을 직접 만드세요. `DOMAIN`, `ADMIN_STUDENT_IDS`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `NEXTAUTH_SECRET`, `DYNAMIC_FLAG_SECRET`, `KCTF_INSTANCER_TOKEN`, `INSTANCER_PUBLIC_HOST`를 운영용 값으로 설정합니다. 기존 `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD` 설정은 더 이상 사용하지 않습니다. `openssl rand -hex 32`로 서로 다른 비밀값을 생성하고, 파일 접근 권한을 배포 사용자로 제한한 뒤(`chmod 600 .env.prod.local`), 안전한 복사본을 보관하세요. `.env.example`의 개발용 비밀번호를 복사하지 마세요. 그다음 실행합니다.
 
 ```bash
 ./scripts/deploy-prod.sh
@@ -80,7 +81,7 @@ curl -fsS http://127.0.0.1:3333/api/health
 
 `git submodule update --init --recursive`로 지정된 커밋의 학교 API 서브모듈을 초기화하세요. 개발·운영 Compose 파일은 이 서브모듈에서 `kgu-auth`를 빌드합니다. `deploy-prod.sh`도 이를 초기화하고 서비스를 빌드·시작합니다. 서브모듈 소스를 변경할 필요는 없습니다. 업데이트한 앱을 시작하기 전에 포함된 Prisma 마이그레이션을 적용하세요. 마이그레이션은 가입 설정과 신청, 수동 등록 학번, 유효 기간이 짧은 해시 티켓을 추가합니다. 기존 계정에는 가입 신청이 없으며 기존 접근 권한을 유지합니다. 기존 계정 ID, 비밀번호 해시, 대회 기록은 보존됩니다.
 
-`AUTH_PROVIDER=local` 또는 `AUTH_PROVIDER=kgu`를 설정한 뒤 앱 컨테이너를 다시 생성하세요(`docker compose up -d app`, 운영 환경에서는 운영용 환경 파일과 Compose 파일 인자를 추가). Compose는 항상 `KGU_API_URL=http://kgu-auth:8000`을 설정합니다. Docker 밖에서 웹 서버를 실행한다면 `KGU_API_URL`은 비공개로 접근할 수 있는 학교 API를 가리켜야 합니다. 공개 엔드포인트나 문제 컨테이너가 접근할 수 있는 엔드포인트로 공개하지 마세요. 저장소의 Compose 설정은 의도적으로 이를 호스트에 노출하지 않습니다. 학교 연동 테스트에는 전체 Compose 구성을 사용하세요.
+Compose는 항상 `KGU_API_URL=http://kgu-auth:8000`을 설정합니다. Docker 밖에서 웹 서버를 실행한다면 `KGU_API_URL`은 비공개로 접근할 수 있는 학교 API를 가리켜야 합니다. 공개 엔드포인트나 문제 컨테이너가 접근할 수 있는 엔드포인트로 공개하지 마세요. 저장소의 Compose 설정은 의도적으로 이를 호스트에 노출하지 않습니다. 학교 연동 테스트에는 전체 Compose 구성을 사용하세요.
 
 전용 `kctf-auth` 브리지는 앱과 학교 API만 연결합니다. 외부 학교 HTTPS 요청이 가능해야 하므로 `internal: true`로 설정하지 않습니다. 공개 포트는 없으며, instancer와 문제 네트워크는 이 브리지에 참여하지 않습니다. 학교 컨테이너는 비루트 사용자로 실행되고, capability가 없으며, 루트 파일시스템은 읽기 전용입니다. 임시 `/tmp`를 사용하고, Docker 소켓과 접근 로그는 없습니다. 이 네트워크에 문제 서비스, 프록시, 공개 포트를 연결하지 마세요.
 
@@ -88,9 +89,7 @@ curl -fsS http://127.0.0.1:3333/api/health
 
 학교 비밀번호는 요청 메모리에만 남습니다. 앱은 전화번호·학과 등 다른 학교 프로필 필드를 버리고 학번·이름만 저장하며, 최초 사용자에게 유효 기간이 10분인 HttpOnly·SameSite 가입 진행 쿠키를 발급합니다. 로그인 티켓은 해시로 저장하고 한 번만 사용할 수 있습니다. 거절되거나 승인이 취소된 신청은 다시 로그인해도 스스로 승인 상태가 될 수 없습니다. 닉네임을 제출할 때도 승인과 정책을 다시 검사하며, 관리자가 동시에 설정을 변경하는 경우도 포함합니다. 자동화 테스트에는 실제 학교 인증 정보가 필요하지 않습니다.
 
-앱과 Compose 모두 `AUTH_PROVIDER`가 없으면 기본값 `kgu`를 사용합니다. 관리자와 일반 사용자는 가입 승인 확인까지 같은 가입·로그인 절차를 사용하며, 권한만 `role`로 구분합니다. 관리자 전용 로그인 링크나 비밀번호 인증 우회는 없으며, `?admin=1`도 인증 방식을 바꾸지 않습니다. KGU 계정에는 로컬 비밀번호나 임의로 만든 이메일 주소가 없습니다. 최초 관리자 지정·승격 방식은 별도로 결정합니다.
-
-인증 방식을 바꿔도 기존 계정, 권한, 비밀번호 해시, 대회 데이터를 삭제하거나 병합하지 않습니다. 관리자도 포함해 기존 로컬 계정은 KGU 모드에서 이메일/비밀번호로 로그인할 수 없으며, `AUTH_PROVIDER=local`을 명시하면 기존 인증 정보를 계속 사용할 수 있습니다. 학교 계정 연결이나 권한 이전은 이번 변경에 포함하지 않습니다. 저장된 AUTO 정책을 자체 인증으로 전환하면 기존 사용자는 접근 권한을 유지하지만, 운영자가 가입 관리에서 NONE 또는 MANUAL을 저장하기 전까지 신규 가입은 차단됩니다.
+인증은 경기대학교 학교 계정(`kgu`) 단일 방식으로 동작합니다. 관리자와 일반 사용자는 가입 승인 확인까지 같은 가입·로그인 절차를 사용하며, 권한만 `role`로 구분합니다. 최초 관리자는 `ADMIN_STUDENT_IDS` 환경변수로 지정합니다. 관리자 전용 로그인 링크나 비밀번호 인증 우회는 없으며, `?admin=1`도 인증 방식을 바꾸지 않습니다. KGU 계정에는 로컬 비밀번호나 임의로 만든 이메일 주소가 없습니다.
 
 프로필의 닉네임 우측 연필 아이콘을 누르면 입력란으로 바뀌고 자동으로 포커스됩니다. 체크 아이콘·Enter로 저장하고 취소 아이콘·Escape로 취소합니다. 저장 요청 중에는 새 이름을 먼저 표시하고, 실패하면 이전 이름으로 복원한 뒤 오류를 안내합니다. 저장 성공 시 기존 닉네임 API로 세션·상단 메뉴를 갱신하고 점수판 캐시를 무효화합니다. 최초 학교 로그인 시 닉네임 설정 화면은 유지하며, 이후 변경 위치는 프로필로 안내합니다.
 
@@ -98,10 +97,9 @@ CONTRIBUTING에 설명된 격리 테스트 DB를 대상으로 브라우저 테�
 
 ```sh
 npm run test:auth
-AUTH_TEST_PROVIDER=kgu npm run test:auth
 ```
 
-PowerShell에서는 두 번째 명령 전에 `$env:AUTH_TEST_PROVIDER='kgu'`를 설정하세요. 테스트 설정은 localhost에서만 접근할 수 있는 기존 학교 API의 명세 검증용 테스트 서비스와 포트 3101의 웹 서버를 시작합니다. `.env`의 데이터베이스나 실제 학교 엔드포인트는 사용하지 않습니다. 스크린샷은 `output/playwright/`에 저장합니다. CI는 기존 브라우저 테스트가 끝난 뒤 두 인증 모드를 모두 실행합니다.
+테스트 설정은 localhost에서만 접근할 수 있는 기존 학교 API의 명세 검증용 테스트 서비스와 포트 3101의 웹 서버를 시작합니다. `.env`의 데이터베이스나 실제 학교 엔드포인트는 사용하지 않습니다. 스크린샷은 `output/playwright/`에 저장합니다.
 
 ## 인스턴스 동작 확인
 

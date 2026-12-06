@@ -1,3 +1,4 @@
+// Checked
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getCurrentAdminUser } from '@/lib/admin-auth';

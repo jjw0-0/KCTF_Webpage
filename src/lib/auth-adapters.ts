@@ -1,3 +1,4 @@
+// Checked
 import { z } from 'zod';
 import { RegistrationError } from '@/lib/registration-policy';
 

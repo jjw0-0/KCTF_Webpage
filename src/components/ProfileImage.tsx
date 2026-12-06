@@ -1,3 +1,4 @@
+// Checked
 import Image from 'next/image';
 
 export default function ProfileImage({ src, name }: { src?: string; name: string }) {

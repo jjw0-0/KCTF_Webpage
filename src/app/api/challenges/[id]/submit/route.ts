@@ -1,3 +1,4 @@
+// Checked
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   const challenge = await prisma.challenge.findFirst({
-    where: { id, ctfId: (await getActiveCtfId()), isVisible: true },
+    where: { id, ctfId: (await getActiveCtfId()), isVisible: true, category: { isVisible: true } },
     select: {
       id: true,
       title: true,

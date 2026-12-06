@@ -1,3 +1,4 @@
+// Checked
 import { prisma } from '@/lib/prisma';
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { Category, defaultCategories } from '@/lib/platform-data';

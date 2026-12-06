@@ -1,3 +1,4 @@
+// Checked
 type Bucket = {
   count: number;
   resetAt: number;

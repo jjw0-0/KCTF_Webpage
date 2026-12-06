@@ -1,3 +1,4 @@
+// Checked
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { prisma } from '@/lib/prisma';

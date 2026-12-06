@@ -1,3 +1,4 @@
+// Checked
 import { z } from 'zod';
 import { getTcpCommand, safeResourceUrl } from './challenge-media.ts';
 

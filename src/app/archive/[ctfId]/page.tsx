@@ -1,3 +1,4 @@
+// Checked
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
@@ -30,7 +31,7 @@ export default async function ArchiveDetailPage({ params, searchParams }: Archiv
       endTime: true,
     },
   });
-  if (!ctf) notFound();
+  if (!ctf || ctf.status === 'DRAFT' || ctf.status === 'SCHEDULED') notFound();
 
   const [challenges, leaderboard] = await Promise.all([
     getChallenges(undefined, ctf.id),

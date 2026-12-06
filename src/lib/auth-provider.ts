@@ -1,3 +1,4 @@
+// Checked
 export function getBarunProgramUrl(programId: number) {
   return `https://barun.kyonggi.ac.kr/ko/job/program/program/list/view/${programId}`;
 }

@@ -1,3 +1,4 @@
+// Checked
 import Link from 'next/link';
 import { auth } from '@/auth';
 import ElectricLogo from '@/components/ElectricLogo';

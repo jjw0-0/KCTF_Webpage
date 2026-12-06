@@ -1,3 +1,4 @@
+// Checked
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
@@ -36,7 +37,7 @@ async function currentUser() {
   if (session.user.registrationStatus !== 'APPROVED') return null;
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, instancerId: true, username: true, email: true },
+    select: { id: true, instancerId: true, username: true, email: true, role: true },
   });
   return user;
 }
@@ -163,13 +164,14 @@ export async function POST(request: NextRequest) {
       id: parsed.data.challengeId,
       ctfId: (await getActiveCtfId()),
       isVisible: true,
+      category: { isVisible: true },
       usesVm: true,
       instanceSlug: { not: null },
       deploymentStatus: 'READY',
     },
     select: { id: true, title: true, instanceSlug: true, dynamicFlag: true, prerequisiteIds: true },
   });
-  if (challenge && !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+  if (challenge && user.role !== 'ADMIN' && !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
     return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
   }
   if (!challenge?.instanceSlug) {

@@ -1,3 +1,4 @@
+// Checked
 import { z } from 'zod';
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { prisma } from '@/lib/prisma';

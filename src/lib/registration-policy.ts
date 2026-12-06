@@ -1,3 +1,4 @@
+// Checked
 export type Approval = 'NONE' | 'MANUAL' | 'AUTO';
 export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED';
 export type RegistrationPolicy = {

@@ -1,3 +1,4 @@
+// Checked
 export type ChallengeScoring = {
   points: number;
   scoringMode: 'STATIC' | 'DYNAMIC' | 'LINEAR';

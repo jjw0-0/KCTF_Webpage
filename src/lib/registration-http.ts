@@ -1,3 +1,4 @@
+// Checked
 import { NextRequest, NextResponse } from 'next/server';
 import { RegistrationError } from '@/lib/registration-policy';
 import { consumeRateLimit, getRateLimitAddress, rateLimitHeaders } from '@/lib/rate-limit';

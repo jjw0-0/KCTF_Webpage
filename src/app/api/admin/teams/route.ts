@@ -1,3 +1,4 @@
+// Checked
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { getActiveCtfId } from '@/lib/ctf-season';

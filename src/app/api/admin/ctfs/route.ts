@@ -1,3 +1,4 @@
+// Checked
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { z } from 'zod';
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
     return ctf;
   });
 
-  if (activate) revalidateAll();
+  if (created.isActive) revalidateAll();
   else revalidatePath('/archive');
 
   recordServerLog({

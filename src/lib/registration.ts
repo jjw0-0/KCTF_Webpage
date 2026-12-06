@@ -1,3 +1,4 @@
+// Checked
 import { createHash, randomBytes } from 'node:crypto';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';

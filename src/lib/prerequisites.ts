@@ -1,3 +1,4 @@
+// Checked
 import { prisma } from '@/lib/prisma';
 
 export async function hasSolvedAllPrerequisites(prerequisiteIds: string[], ownerKey: string): Promise<boolean> {

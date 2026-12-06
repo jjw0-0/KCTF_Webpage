@@ -1,3 +1,4 @@
+// Checked
 import { prisma } from '@/lib/prisma';
 import { getRegistrationSettings } from '@/lib/registration';
 

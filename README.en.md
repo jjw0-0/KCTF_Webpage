@@ -15,16 +15,16 @@ Open ports 80/443 and the instance port range specified in `config/instancer.env
 ```bash
 git clone --recurse-submodules https://github.com/jjw0-0/KCTF_Webpage.git
 cd KCTF_Webpage
-./scripts/install.sh ctf.example.com
+./scripts/install.sh ctf.example.com 202312345
 ```
 
 On first run, this generates secrets in `.env.prod.local`, applies DB migrations and seed data, and starts the services with Caddy.
-School authentication (`kgu`) is the default. No separate administrator account is created; initial administrator assignment and promotion remain a separate decision.
+Authentication uses Kyonggi University school accounts (`kgu`) exclusively. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated).
 
 After installation, complete the initial setup in order:
 
-1. Sign in normally with an existing account that has `role=ADMIN`, then open `/admin`
-2. Configure the event name, schedule, and mode (individual/team)
+1. Sign in with a school account listed in `ADMIN_STUDENT_IDS`, then open `/admin`
+2. Configure the event name, schedule, and mode (individual/team) — the first created season activates automatically
 3. Add categories and challenges
 
 If Caddy or Nginx is already running on the host, follow the manual deployment steps in [Operations](docs/operations.md#existing-reverse-proxy).
@@ -44,7 +44,7 @@ docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 ### Local development
 
 Requires Node.js 22 LTS (22.12+), npm 10+, and PostgreSQL.
-Copy `.env.example` to `.env`, configure your DB settings, and run. Set `AUTH_PROVIDER=local` explicitly for email/password development; default school authentication uses the Compose stack below.
+Copy `.env.example` to `.env`, configure your DB settings and `ADMIN_STUDENT_IDS`, and run. School authentication uses the Compose stack below.
 
 ```bash
 npm ci
@@ -58,13 +58,13 @@ To run the instancer as well, set the instancer address in `.env` and run `docke
 
 ## Authentication and registration
 
-Set `AUTH_PROVIDER=local|kgu` in `.env` (`.env.prod.local` for production) and restart the app. When unset, `kgu` is the default: users sign in with their student ID and school account password, then approved first-time users choose a nickname. A blank nickname uses the verified name; duplicates require another nickname. Email/password registration and login are available only with explicit `AUTH_PROVIDER=local`.
+Authentication uses Kyonggi University school accounts (`kgu`) exclusively: users sign in with their student ID and school account password, then approved first-time users choose a nickname. A blank nickname uses the verified name; duplicates require another nickname.
 
 Click the pencil beside the profile nickname to edit it. Save with the check icon or Enter; cancel with the cancel icon or Escape. The new nickname appears while saving; a failure restores the previous value and displays an error. Successful changes update the session, header and scoreboard.
 
-Administrators and participants use the same authentication and registration flow; `role` determines permissions. There is no separate administrator login or automatic account creation. Existing accounts and roles are preserved, but existing local administrators cannot sign in with email/password in KGU mode. Initial administrator assignment and promotion remain a separate decision. **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval is available only in school mode and requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
+Administrators and participants use the same school authentication and registration flow; `role` determines permissions. Initial administrators are registered via `ADMIN_STUDENT_IDS` in `.env` (`.env.prod.local` for production). **Admin → 가입 관리** manages registration dates, enablement, approval policies, applications, approval/rejection/revocation, and manually registered student IDs. Automatic approval requires a BARUN program ID and the exact `참여승인` participation status. Manual student registration exempts only the BARUN check; identity verification, registration dates and manual approval still apply.
 
-Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions. Switching providers preserves accounts, competitions and solves. After switching from KGU automatic approval to local mode, select and save none/manual approval before accepting new registrations.
+Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions.
 
 Both Compose configurations run `kgu-openapi/` on a dedicated network with no published host port or challenge/instancer peers. School passwords are used only during identity/BARUN requests and never persisted in the DB, logs or sessions. Only the student ID and name are retained from school profile data. See [operations](docs/operations.md#authentication-and-registration) for setup and verification.
 

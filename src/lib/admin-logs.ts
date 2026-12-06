@@ -1,3 +1,4 @@
+// Checked
 import { open } from 'node:fs/promises';
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { getRemoteInstanceLogs } from '@/lib/instancer';
@@ -501,7 +502,8 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
     const challengeRouteMatch = path.match(/^(\/api\/(?:admin\/)?challenges\/)([^/?#]+)(.*)$/);
     if (challengeRouteMatch) {
       const [, prefix, rawId, suffix] = challengeRouteMatch;
-      const decodedId = decodeURIComponent(rawId);
+      let decodedId = rawId;
+      try { decodedId = decodeURIComponent(rawId); } catch { /* malformed percent-encoding */ }
       const resolvedTitle = titleById.get(decodedId) ?? titleById.get(rawId) ?? paramTitle;
       if (resolvedTitle) {
         return `${prefix}[${resolvedTitle}]${suffix}`;

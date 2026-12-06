@@ -1,3 +1,4 @@
+// Checked
 import NextAuth from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';

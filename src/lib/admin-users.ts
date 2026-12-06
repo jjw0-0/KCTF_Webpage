@@ -1,3 +1,4 @@
+// Checked
 import { getActiveCtfId } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
