@@ -982,13 +982,16 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .profile-avatar-editor > p { grid-area: status; margin: 0; color: #718078; font-size: 10px; line-height: 1.4; }
 .profile-identity { grid-area: identity; align-self: end; }
 .profile-nickname-row { display: flex; min-width: 0; align-items: center; gap: 6px; flex-wrap: wrap; }
-.profile-nickname-row h1 { min-width: 0; flex: 1; }
-.profile-nickname-row input { width: 100%; min-width: 0; flex: 1 1 110px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--field-surface); padding: 6px 8px; color: var(--text-primary); font: inherit; font-size: 24px; }
+.profile-nickname-row h1 { min-width: 0; }
+.profile-nickname-sizer { display: inline-grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; min-width: 1ch; margin: 0 0 8px; font-size: clamp(32px, 4vw, 42px); font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+.profile-nickname-sizer > span { grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 0 12px 2px 4px; }
+.profile-nickname-sizer > input { grid-area: 1 / 1; width: 0; min-width: 100%; border: 0; border-bottom: 1.5px solid var(--line-strong); border-radius: 0; background: transparent; padding: 0 12px 2px 4px; color: var(--text-primary); font: inherit; outline: none; transition: border-color .2s ease; }
+.profile-nickname-sizer > input:focus { border-bottom-color: var(--green); }
 .profile-nickname-actions { display: flex; }
 .profile-nickname-button { display: inline-grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border: 0; border-radius: 4px; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .profile-nickname-button svg { width: 20px; height: 20px; }
 .profile-nickname-button:hover { background: var(--surface-subtle); color: var(--green); }
-.profile-nickname-button:focus-visible, .profile-nickname-row input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.profile-nickname-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .profile-nickname-button:disabled { cursor: wait; opacity: .5; }
 .profile-nickname .profile-nickname-error { color: var(--danger); }
 .profile-nickname .profile-nickname-status { color: var(--text-secondary); }

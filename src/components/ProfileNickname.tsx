@@ -28,10 +28,7 @@ export default function ProfileNickname({ initialUsername, realName }: { initial
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const previous = username;
-    const next = draft.trim().normalize('NFC') || realName || '';
-    setUsername(next); setBusy(true); setError(''); setNotice('닉네임 저장 중…');
-    finishEditing();
+    setBusy(true); setError(''); setNotice('닉네임 저장 중…');
     try {
       const response = await fetch('/api/profile/nickname', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: draft }),
@@ -39,12 +36,13 @@ export default function ProfileNickname({ initialUsername, realName }: { initial
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? '닉네임을 저장하지 못했습니다. 다시 시도해 주세요.');
       setUsername(data.username);
+      setNotice('닉네임을 변경했습니다.');
+      finishEditing();
     } catch (caught) {
-      setUsername(previous); setNotice('');
+      setNotice('');
       setError(caught instanceof Error ? caught.message : '닉네임을 저장하지 못했습니다. 다시 시도해 주세요.');
       return;
     } finally { setBusy(false); }
-    setNotice('닉네임을 변경했습니다.');
     // The session and server-rendered header read the saved username from the database.
     await getSession().catch(() => null);
     router.refresh();
@@ -52,18 +50,21 @@ export default function ProfileNickname({ initialUsername, realName }: { initial
 
   return <div className="profile-nickname" aria-busy={busy}>
     {editing ? <form className="profile-nickname-row" onSubmit={save} aria-label="닉네임 수정">
-      <input ref={inputRef} id="profile-title" aria-label="닉네임" aria-describedby={error ? 'profile-nickname-error' : undefined}
-        value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={Math.max(24, realName?.length ?? 0)}
-        required={!realName} autoComplete="nickname" placeholder={realName} onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return;
-          if (event.key === 'Escape') { event.preventDefault(); finishEditing(); }
-          if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
-        }} />
+      <span className="profile-nickname-sizer">
+        <span aria-hidden="true">{draft || realName || ' '}</span>
+        <input ref={inputRef} id="profile-title" size={1} aria-label="닉네임" aria-describedby={error ? 'profile-nickname-error' : undefined}
+          value={draft} disabled={busy} onChange={(event) => setDraft(event.target.value)} maxLength={Math.max(24, realName?.length ?? 0)}
+          required={!realName} autoComplete="nickname" placeholder={realName} onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Escape') { event.preventDefault(); finishEditing(); }
+            if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
+          }} />
+      </span>
       <div className="profile-nickname-actions">
-        <button className="profile-nickname-button" type="submit" aria-label="닉네임 저장" title="저장 (Enter)">
+        <button className="profile-nickname-button" type="submit" disabled={busy} aria-label="닉네임 저장" title="저장 (Enter)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
         </button>
-        <button className="profile-nickname-button" type="button" aria-label="닉네임 수정 취소" title="취소 (Escape)" onClick={finishEditing}>
+        <button className="profile-nickname-button" type="button" disabled={busy} aria-label="닉네임 수정 취소" title="취소 (Escape)" onClick={finishEditing}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
         </button>
       </div>
