@@ -2,7 +2,6 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
-import { defaultCategories } from '../src/lib/platform-data';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL is required to seed KCTF.');
@@ -12,41 +11,6 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
-  const bootstrapDefaults = !(await prisma.cTF.findUnique({ where: { id: 'kctf-2026' }, select: { id: true } }));
-  await prisma.cTF.upsert({
-    where: { id: 'kctf-2026' },
-    create: {
-      id: 'kctf-2026',
-      name: 'KCTF 2026',
-      year: 2026,
-      isActive: true,
-      description: 'K.knock internal security competition',
-      mode: 'INDIVIDUAL',
-      status: 'SCHEDULED',
-      startTime: new Date('2026-12-10T01:00:00.000Z'),
-      endTime: new Date('2026-12-13T13:00:00.000Z'),
-    },
-    update: {},
-  });
-
-  if (bootstrapDefaults) {
-    for (const category of defaultCategories) {
-      await prisma.category.create({
-        data: {
-          id: category.id,
-          ctfId: 'kctf-2026',
-          name: category.name,
-          slug: category.slug,
-          shortName: category.shortName,
-          description: category.description,
-          accentColor: category.color,
-          sortOrder: category.order,
-          isVisible: category.visible,
-        },
-      });
-    }
-  }
-
   const adminStudentIds = (process.env.ADMIN_STUDENT_IDS ?? '')
     .split(',')
     .map((id) => id.trim())
@@ -87,9 +51,7 @@ async function main() {
     console.log(`Configured admin account loginId=${adminLoginId}.`);
   }
 
-  console.log(bootstrapDefaults
-    ? `Bootstrapped KCTF 2026 with ${defaultCategories.length} categories and an empty challenge catalog.`
-    : 'KCTF 2026 already exists; preserved administrator-managed categories and challenges.');
+  console.log('Seed complete. No default CTF created; create the first season in Admin.');
 }
 
 main()
@@ -100,4 +62,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

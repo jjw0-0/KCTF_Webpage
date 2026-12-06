@@ -74,7 +74,9 @@ export async function POST(request: NextRequest) {
   const endTime = new Date(`${year}-11-03T13:00:00.000Z`);
 
   const created = await prisma.$transaction(async (tx) => {
-    if (activate) {
+    const totalCount = await tx.cTF.count();
+    const shouldActivate = activate || totalCount === 0;
+    if (shouldActivate) {
       await tx.cTF.updateMany({ data: { isActive: false } });
     }
     const ctf = await tx.cTF.create({
@@ -82,7 +84,7 @@ export async function POST(request: NextRequest) {
         id: ctfId,
         name,
         year,
-        isActive: activate,
+        isActive: shouldActivate,
         mode,
         status: 'DRAFT',
         description: description || `${name} competition`,
