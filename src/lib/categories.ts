@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { Category, defaultCategories } from '@/lib/platform-data';
 
-export const ACTIVE_CTF_ID = 'kctf-2026';
+export { getActiveCtfId };
 
 function toCategory(category: {
   id: string;
@@ -25,10 +26,11 @@ function toCategory(category: {
   };
 }
 
-export async function getCategories(options: { fallback?: boolean } = {}): Promise<Category[]> {
+export async function getCategories(options: { fallback?: boolean; ctfId?: string } = {}): Promise<Category[]> {
   try {
+    const ctfId = options.ctfId ?? await getActiveCtfId();
     const categories = await prisma.category.findMany({
-      where: { ctfId: ACTIVE_CTF_ID },
+      where: { ctfId },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
 

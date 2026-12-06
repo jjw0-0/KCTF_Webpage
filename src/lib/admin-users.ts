@@ -1,8 +1,9 @@
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
 
 export async function getAdminUsers() {
+  const ctfId = await getActiveCtfId();
   const [users, teams] = await Promise.all([
     prisma.user.findMany({
       orderBy: { createdAt: 'asc' },
@@ -12,13 +13,13 @@ export async function getAdminUsers() {
         email: true,
         role: true,
         teamMemberships: {
-          where: { team: { ctfId: ACTIVE_CTF_ID } },
+          where: { team: { ctfId } },
           select: { team: { select: { name: true } } },
         },
       },
     }),
     prisma.team.findMany({
-      where: { ctfId: ACTIVE_CTF_ID },
+      where: { ctfId },
       orderBy: { name: 'asc' },
       select: {
         id: true,

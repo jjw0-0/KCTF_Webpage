@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { prisma } from '@/lib/prisma';
 import { isRegistrationApproved } from '@/lib/registration-policy';
 
@@ -22,7 +22,8 @@ export type Owner = {
 };
 
 export async function resolveOwner(userId: string): Promise<Owner> {
-  const ctf = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
+  const ctfId = await getActiveCtfId();
+  const ctf = await prisma.cTF.findUnique({ where: { id: ctfId }, select: { mode: true } });
   let user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, username: true, accessTokenHash: true, accessTokenPrefix: true, role: true, registration: { select: { status: true } } },
@@ -43,7 +44,7 @@ export async function resolveOwner(userId: string): Promise<Owner> {
 
   if (ctf?.mode === 'TEAM') {
     const memberships = await prisma.teamMember.findMany({
-      where: { userId, team: { ctfId: ACTIVE_CTF_ID } },
+      where: { userId, team: { ctfId } },
       select: { team: { select: { id: true, name: true, accessTokenHash: true, accessTokenPrefix: true } } },
       take: 2,
     });

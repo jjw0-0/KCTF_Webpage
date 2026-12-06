@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { prisma } from '@/lib/prisma';
 import { safeDownloadName } from '@/lib/uploads';
@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   }
 
   if (session.user.registrationStatus !== 'APPROVED') return NextResponse.json({ error: '가입 승인이 필요합니다.' }, { status: 403 });
-  const access = await getCtfAccess(ACTIVE_CTF_ID);
+  const access = await getCtfAccess((await getActiveCtfId()));
   if (!access.open && session.user.role !== 'ADMIN') {
     recordServerLog({
       level: 'WARN',
@@ -49,8 +49,8 @@ export async function GET(request: Request, { params }: RouteContext) {
   const challenge = await prisma.challenge.findFirst({
     where:
       session.user.role === 'ADMIN'
-        ? { id, ctfId: ACTIVE_CTF_ID }
-        : { id, ctfId: ACTIVE_CTF_ID, isVisible: true, category: { isVisible: true } },
+        ? { id, ctfId: (await getActiveCtfId()) }
+        : { id, ctfId: (await getActiveCtfId()), isVisible: true, category: { isVisible: true } },
     select: {
       id: true,
       title: true,

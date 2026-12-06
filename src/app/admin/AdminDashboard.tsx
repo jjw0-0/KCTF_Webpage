@@ -10,6 +10,7 @@ import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
 import AdminUsers from './AdminUsers';
 import AdminRegistration from './AdminRegistration';
+import AdminSeasons from './AdminSeasons';
 import type { AdminRegistrationPayload } from '@/lib/admin-registration';
 
 type NavItem = 'event' | 'users' | 'registration' | 'categories' | 'challenges' | 'logs';
@@ -612,6 +613,7 @@ export default function AdminDashboard({
         </header>
 
         {activeNav === 'event' && (
+          <>
           <section className="admin-panel event-admin-panel">
             <div className="admin-panel-heading">
               <div><h3>운영 시간</h3><p>한국 표준시(KST) 기준</p></div>
@@ -631,6 +633,8 @@ export default function AdminDashboard({
               <div className="challenge-form-actions"><p className={`admin-notice ${noticeTone}`} aria-live="polite">{notice}</p><button className="button button-primary" disabled={isSaving}>{isSaving ? '저장 중…' : '일정 저장'}</button></div>
             </form>
           </section>
+          <AdminSeasons />
+          </>
         )}
 
         {activeNav === 'categories' && (

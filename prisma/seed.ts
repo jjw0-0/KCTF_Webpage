@@ -18,6 +18,8 @@ async function main() {
     create: {
       id: 'kctf-2026',
       name: 'KCTF 2026',
+      year: 2026,
+      isActive: true,
       description: 'K.knock internal security competition',
       mode: 'INDIVIDUAL',
       status: 'SCHEDULED',

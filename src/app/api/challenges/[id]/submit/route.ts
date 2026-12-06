@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { matchesPlainFlag } from '@/lib/flags';
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const owner = await resolveOwner(user.id).catch((error) => error as Error);
   if (owner instanceof Error) return NextResponse.json({ error: owner.message }, { status: 409 });
   const ipAddress = getRawConnectingIp(request.headers);
-  const access = await getCtfAccess(ACTIVE_CTF_ID);
+  const access = await getCtfAccess((await getActiveCtfId()));
   if (!access.open) {
     recordServerLog({
       level: 'WARN',
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   const challenge = await prisma.challenge.findFirst({
-    where: { id, ctfId: ACTIVE_CTF_ID, isVisible: true },
+    where: { id, ctfId: (await getActiveCtfId()), isVisible: true },
     select: {
       id: true,
       title: true,

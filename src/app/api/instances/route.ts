@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { createRemoteInstance, destroyRemoteInstance } from '@/lib/instancer';
 import { dynamicFlag, resolveOwner } from '@/lib/ownership';
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
   const owner = await resolveOwner(user.id).catch((error) => error as Error);
   if (owner instanceof Error) return NextResponse.json({ error: owner.message }, { status: 409 });
   const requestIp = getRawConnectingIp(request.headers);
-  const access = await getCtfAccess(ACTIVE_CTF_ID);
+  const access = await getCtfAccess((await getActiveCtfId()));
   if (!access.open) {
     recordServerLog({
       level: 'WARN',
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
   const challenge = await prisma.challenge.findFirst({
     where: {
       id: parsed.data.challengeId,
-      ctfId: ACTIVE_CTF_ID,
+      ctfId: (await getActiveCtfId()),
       isVisible: true,
       usesVm: true,
       instanceSlug: { not: null },

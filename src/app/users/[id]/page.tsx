@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import ProfileImage from '@/components/ProfileImage';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getLeaderboard } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 
@@ -19,12 +19,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         avatarData: true,
         updatedAt: true,
         teamMemberships: {
-          where: { team: { ctfId: ACTIVE_CTF_ID } },
+          where: { team: { ctfId: (await getActiveCtfId()) } },
           take: 1,
           select: { team: { select: { id: true, name: true } } },
         },
         solves: {
-          where: { challenge: { ctfId: ACTIVE_CTF_ID } },
+          where: { challenge: { ctfId: (await getActiveCtfId()) } },
           orderBy: { solvedAt: 'desc' },
           select: {
             id: true,
@@ -36,7 +36,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       },
     }),
     getLeaderboard(),
-    prisma.challenge.count({ where: { ctfId: ACTIVE_CTF_ID, isVisible: true } }),
+    prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
   ]);
   if (!user) notFound();
 

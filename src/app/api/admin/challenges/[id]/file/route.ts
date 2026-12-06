@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getAdminChallenges } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 import { isZipArchive, MAX_CHALLENGE_FILE_BYTES, readBoundedFormData, safeDownloadName } from '@/lib/uploads';
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!admin) return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
 
   const { id } = await params;
-  const challenge = await prisma.challenge.findFirst({ where: { id, ctfId: ACTIVE_CTF_ID }, select: { id: true, title: true } });
+  const challenge = await prisma.challenge.findFirst({ where: { id, ctfId: (await getActiveCtfId()) }, select: { id: true, title: true } });
   if (!challenge) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
 
   const parsedForm = await readBoundedFormData(request, MAX_CHALLENGE_FILE_BYTES);
@@ -68,7 +68,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   if (!admin) return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
   const { id } = await params;
   const updated = await prisma.challenge.updateMany({
-    where: { id, ctfId: ACTIVE_CTF_ID },
+    where: { id, ctfId: (await getActiveCtfId()) },
     data: { fileUrl: null, attachmentName: null, attachmentMimeType: null, attachmentSize: null, attachmentData: null },
   });
   if (!updated.count) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });

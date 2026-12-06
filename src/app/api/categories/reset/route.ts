@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { ACTIVE_CTF_ID, getCategories } from '@/lib/categories';
+import { getActiveCtfId, getCategories } from '@/lib/categories';
 import { defaultCategories } from '@/lib/platform-data';
 import { prisma } from '@/lib/prisma';
 
@@ -12,12 +12,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
   }
 
+  const activeCtfId = await getActiveCtfId();
   await prisma.$transaction([
     ...defaultCategories.map((category) => prisma.category.upsert({
-      where: { id: category.id },
+      where: { id: `${activeCtfId}-${category.id}` },
       create: {
-        id: category.id,
-        ctfId: ACTIVE_CTF_ID,
+        id: `${activeCtfId}-${category.id}`,
+        ctfId: activeCtfId,
         name: category.name,
         slug: category.slug,
         shortName: category.shortName,
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     })),
     prisma.category.deleteMany({
       where: {
-        ctfId: ACTIVE_CTF_ID,
+        ctfId: (await getActiveCtfId()),
         id: { notIn: defaultCategories.map((category) => category.id) },
         challenges: { none: {} },
       },

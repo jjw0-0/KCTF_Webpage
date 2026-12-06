@@ -1,5 +1,5 @@
 import { open } from 'node:fs/promises';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { getRemoteInstanceLogs } from '@/lib/instancer';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit, getRawConnectingIp } from '@/lib/rate-limit';
@@ -438,7 +438,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
   const [persistedLogs, submissions, instances, challenges, remoteInstanceLogs] = await Promise.all([
     loadPersistedAuditLogs(),
     prisma.submission.findMany({
-      where: { challenge: { ctfId: ACTIVE_CTF_ID } },
+      where: { challenge: { ctfId: (await getActiveCtfId()) } },
       select: {
         id: true,
         challengeId: true,
@@ -478,7 +478,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
       take: 500,
     }),
     prisma.challenge.findMany({
-      where: { ctfId: ACTIVE_CTF_ID },
+      where: { ctfId: (await getActiveCtfId()) },
       select: { id: true, title: true, instanceSlug: true },
     }),
     getRemoteInstanceLogs().catch(() => []),

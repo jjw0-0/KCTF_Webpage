@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache';
-import { ACTIVE_CTF_ID } from '@/lib/categories';
+import { getActiveCtfId } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
 import { Challenge } from '@/lib/platform-data';
@@ -41,11 +41,12 @@ export type AdminChallenge = {
   solves: number;
 };
 
-export async function getChallenges(userId?: string): Promise<Challenge[]> {
+export async function getChallenges(userId?: string, targetCtfId?: string): Promise<Challenge[]> {
   try {
+    const ctfId = targetCtfId ?? await getActiveCtfId();
     const owner = userId ? await resolveOwner(userId).catch(() => null) : null;
     const rows = await prisma.challenge.findMany({
-      where: { ctfId: ACTIVE_CTF_ID, isVisible: true, category: { isVisible: true } },
+      where: { ctfId, isVisible: true, category: { isVisible: true } },
       select: {
         id: true,
         title: true,
@@ -98,9 +99,10 @@ export async function getChallenges(userId?: string): Promise<Challenge[]> {
   }
 }
 
-export async function getAdminChallenges(): Promise<AdminChallenge[]> {
+export async function getAdminChallenges(targetCtfId?: string): Promise<AdminChallenge[]> {
+  const ctfId = targetCtfId ?? await getActiveCtfId();
   const rows = await prisma.challenge.findMany({
-    where: { ctfId: ACTIVE_CTF_ID },
+    where: { ctfId },
     select: {
       id: true,
       title: true,
@@ -192,12 +194,13 @@ export type ScoreHistoryEvent = {
   solvedAt: Date;
 };
 
-async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  const ctf = await prisma.cTF.findUnique({ where: { id: ACTIVE_CTF_ID }, select: { mode: true } });
+export async function fetchLeaderboardForCtf(targetCtfId?: string): Promise<LeaderboardEntry[]> {
+  const ctfId = targetCtfId ?? await getActiveCtfId();
+  const ctf = await prisma.cTF.findUnique({ where: { id: ctfId }, select: { mode: true } });
   if (ctf?.mode === 'TEAM') {
     const scores = await prisma.solve.groupBy({
       by: ['ownerKey'],
-      where: { challenge: { ctfId: ACTIVE_CTF_ID }, teamId: { not: null } },
+      where: { challenge: { ctfId }, teamId: { not: null } },
       _sum: { points: true }, _count: { id: true }, _max: { solvedAt: true },
       orderBy: [{ _sum: { points: 'desc' } }, { _max: { solvedAt: 'asc' } }], take: 100,
     });
@@ -246,7 +249,7 @@ async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   const scores = await prisma.solve.groupBy({
     by: ['userId'],
     where: {
-      challenge: { ctfId: ACTIVE_CTF_ID },
+      challenge: { ctfId },
       user: { role: 'USER' },
     },
     _sum: { points: true },
@@ -286,23 +289,24 @@ async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
 }
 
 export const getLeaderboard = unstable_cache(
-  fetchLeaderboard,
-  ['kctf-leaderboard', ACTIVE_CTF_ID],
+  () => fetchLeaderboardForCtf(),
+  ['kctf-leaderboard-active'],
   { revalidate: 8, tags: ['scoreboard'] },
 );
 
 async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
   if (!userIds.length) return [];
+  const ctfId = await getActiveCtfId();
   if (userIds[0]?.startsWith('team:')) {
     const solves = await prisma.solve.findMany({
-      where: { ownerKey: { in: userIds }, challenge: { ctfId: ACTIVE_CTF_ID } },
+      where: { ownerKey: { in: userIds }, challenge: { ctfId } },
       select: { ownerKey: true, points: true, solvedAt: true, team: { select: { name: true } } },
       orderBy: { solvedAt: 'asc' },
     });
     return solves.map((solve) => ({ userId: solve.ownerKey, name: solve.team?.name ?? 'unknown', points: solve.points, solvedAt: solve.solvedAt }));
   }
   const solves = await prisma.solve.findMany({
-    where: { userId: { in: userIds }, challenge: { ctfId: ACTIVE_CTF_ID } },
+    where: { userId: { in: userIds }, challenge: { ctfId } },
     select: { userId: true, points: true, solvedAt: true, user: { select: { username: true } } },
     orderBy: { solvedAt: 'asc' },
   });
@@ -316,6 +320,6 @@ async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]
 
 export const getScoreHistory = unstable_cache(
   fetchScoreHistory,
-  ['kctf-score-history', ACTIVE_CTF_ID],
+  ['kctf-score-history-active'],
   { revalidate: 8, tags: ['scoreboard'] },
 );
