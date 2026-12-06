@@ -26,6 +26,9 @@ export default async function Header() {
         <Link href="/scoreboard" className="header-link">
           Scoreboard
         </Link>
+        <Link href="/archive" className="header-link">
+          Archive
+        </Link>
       </nav>
       <nav className="header-actions" aria-label="계정 및 화면 설정">
         <ThemeToggle />
