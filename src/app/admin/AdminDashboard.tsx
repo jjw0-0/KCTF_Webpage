@@ -32,6 +32,7 @@ type ChallengeForm = {
   instancePort: string;
   connectionType: AdminChallenge['connectionType'];
   connectionUrl: string;
+  prerequisiteIds: string[];
 };
 
 const navItems: { id: NavItem; label: string }[] = [
@@ -61,6 +62,7 @@ function emptyChallenge(categoryId = ''): ChallengeForm {
     instancePort: '',
     connectionType: 'HTTP',
     connectionUrl: '',
+    prerequisiteIds: [],
   };
 }
 
@@ -305,6 +307,7 @@ export default function AdminDashboard({
       instancePort: challenge.instancePort ? String(challenge.instancePort) : '',
       connectionType: challenge.connectionType,
       connectionUrl: challenge.connectionUrl,
+      prerequisiteIds: challenge.prerequisiteIds ?? [],
     };
     setIsChallengeEditorOpen(true);
     setEditingChallengeId(challenge.id);
@@ -852,6 +855,40 @@ export default function AdminDashboard({
                   </label>
                 </span>
                 <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
+              </div>
+
+              <div className="form-field wide">
+                <span className="field-label-row">
+                  <strong>선행 문제 (Requirements)</strong>
+                  <small>선택한 문제를 모두 해결해야 이 문제가 열립니다.</small>
+                </span>
+                {challenges.filter((c) => c.id !== editingChallengeId).length === 0 ? (
+                  <small style={{ color: 'var(--text-secondary)' }}>선택 가능한 다른 문제가 없습니다.</small>
+                ) : (
+                  <div className="prereq-picker">
+                    {challenges
+                      .filter((c) => c.id !== editingChallengeId)
+                      .map((item) => {
+                        const checked = challengeForm.prerequisiteIds.includes(item.id);
+                        return (
+                          <label key={item.id} className={checked ? 'inline-check is-checked' : 'inline-check'}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => {
+                                const next = event.target.checked
+                                  ? [...challengeForm.prerequisiteIds, item.id]
+                                  : challengeForm.prerequisiteIds.filter((pid) => pid !== item.id);
+                                setChallengeForm({ ...challengeForm, prerequisiteIds: next });
+                              }}
+                            />
+                            <span aria-hidden="true" />
+                            [{item.category}] {item.title}
+                          </label>
+                        );
+                      })}
+                  </div>
+                )}
               </div>
 
               <label className="wide">

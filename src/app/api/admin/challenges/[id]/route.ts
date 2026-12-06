@@ -60,6 +60,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         where: { id },
         data: {
           ...data,
+          prerequisiteIds: (data.prerequisiteIds ?? []).filter((pid) => pid !== id),
           summary: data.summary || deriveChallengeSummary(data.description),
           usesVm,
           usesCompose: usesVm && usesCompose,

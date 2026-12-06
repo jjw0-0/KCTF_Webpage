@@ -6,6 +6,7 @@ import { getActiveCtfId } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { createRemoteInstance, destroyRemoteInstance } from '@/lib/instancer';
 import { dynamicFlag, resolveOwner } from '@/lib/ownership';
+import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit, getRawConnectingIp, rateLimitHeaders } from '@/lib/rate-limit';
 
@@ -166,8 +167,11 @@ export async function POST(request: NextRequest) {
       instanceSlug: { not: null },
       deploymentStatus: 'READY',
     },
-    select: { id: true, title: true, instanceSlug: true, dynamicFlag: true },
+    select: { id: true, title: true, instanceSlug: true, dynamicFlag: true, prerequisiteIds: true },
   });
+  if (challenge && !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+    return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
+  }
   if (!challenge?.instanceSlug) {
     recordServerLog({
       level: 'WARN',

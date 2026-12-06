@@ -248,9 +248,13 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                 >
                 <button
                   type="button"
-                  className={`stacked-card ${challenge.solved ? 'is-solved' : ''} ${hoveredChallengeId === challenge.id ? 'is-hovered' : ''}`}
-                  aria-label={`${challenge.title}, ${challenge.points} 포인트, ${challenge.solves}명 해결${challenge.solved ? ', 해결 완료' : ''}`}
-                  onClick={(event) => openChallenge(challenge, event.currentTarget.querySelector<HTMLElement>('.stacked-card-surface') ?? event.currentTarget)}
+                  disabled={Boolean(challenge.locked)}
+                  className={`stacked-card ${challenge.solved ? 'is-solved' : ''} ${challenge.locked ? 'is-locked' : ''} ${hoveredChallengeId === challenge.id ? 'is-hovered' : ''}`}
+                  aria-label={`${challenge.title}, ${challenge.points} 포인트${challenge.locked ? `, 잠김 (${challenge.summary})` : `, ${challenge.solves}명 해결${challenge.solved ? ', 해결 완료' : ''}`}`}
+                  onClick={(event) => {
+                    if (challenge.locked) return;
+                    openChallenge(challenge, event.currentTarget.querySelector<HTMLElement>('.stacked-card-surface') ?? event.currentTarget);
+                  }}
                 >
                   <span className="stacked-card-surface">
                     <svg className="card-circuit" viewBox="0 0 350 184" fill="none" aria-hidden="true">
@@ -262,15 +266,23 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                     <span className="card-id">
                       <span>{category.shortName} / {String(index + 1).padStart(3, '0')}</span>
                       <span className={`card-state ${challenge.solved ? 'is-cleared' : ''}`}>
-                        {challenge.solved
-                          ? <><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.2 2.8 2.8 6.2-6.2" /></svg><span>SOLVED</span></>
-                          : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M7 4h5v5" /></svg>}
+                        {challenge.locked
+                          ? <span>LOCKED</span>
+                          : challenge.solved
+                            ? <><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.2 2.8 2.8 6.2-6.2" /></svg><span>SOLVED</span></>
+                            : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M7 4h5v5" /></svg>}
                       </span>
                     </span>
                     <strong>{challenge.title}</strong>
                     <span className="stacked-card-footer">
-                      <span className="stacked-card-points">{challenge.points}<small>PTS</small></span>
-                      <span className="stacked-card-meta">{challenge.solves}<small>SOLVERS</small></span>
+                      {challenge.locked ? (
+                        <span className="stacked-card-lock-note">{challenge.summary}</span>
+                      ) : (
+                        <>
+                          <span className="stacked-card-points">{challenge.points}<small>PTS</small></span>
+                          <span className="stacked-card-meta">{challenge.solves}<small>SOLVERS</small></span>
+                        </>
+                      )}
                     </span>
                   </span>
                 </button>

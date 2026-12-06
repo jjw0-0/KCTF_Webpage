@@ -9,6 +9,7 @@ import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { matchesPlainFlag } from '@/lib/flags';
 import { sendSolveNotice } from '@/lib/discord';
 import { dynamicFlag, resolveOwner } from '@/lib/ownership';
+import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit, getRawConnectingIp, rateLimitHeaders } from '@/lib/rate-limit';
 
@@ -108,9 +109,13 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       flag: true,
       dynamicFlag: true,
       solveCount: true,
+      prerequisiteIds: true,
     },
   });
   if (!challenge) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
+  if (session.user.role !== 'ADMIN' && !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+    return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
+  }
 
   const submittedFlag = parsed.data.flag.trim();
   const expectedFlag = challenge.dynamicFlag ? dynamicFlag(challenge.id, owner) : challenge.flag;

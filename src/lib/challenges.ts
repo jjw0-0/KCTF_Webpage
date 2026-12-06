@@ -31,6 +31,7 @@ export type AdminChallenge = {
   dynamicFlag: boolean;
   difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   tags: string[];
+  prerequisiteIds: string[];
   instanceSlug: string;
   usesVm: boolean;
   usesCompose: boolean;
@@ -62,6 +63,7 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
         decrementPerSolve: true,
         difficulty: true,
         tags: true,
+        prerequisiteIds: true,
         instanceSlug: true,
         usesVm: true,
         deploymentStatus: true,
@@ -74,25 +76,35 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
       orderBy: [{ category: { sortOrder: 'asc' } }, { points: 'asc' }, { title: 'asc' }],
     });
 
-    return rows.map((challenge) => ({
-      id: challenge.id,
-      title: challenge.title,
-      summary: challenge.summary,
-      description: challenge.description,
-      author: challenge.author ?? undefined,
-      fileUrl: challenge.fileUrl ?? undefined,
-      attachmentName: challenge.attachmentName ?? undefined,
-      category: challenge.category.slug,
-      points: calculateChallengePoints(challenge, challenge._count.solves),
-      solves: challenge._count.solves,
-      difficulty: challenge.difficulty,
-      solved: challenge.solves.length > 0,
-      tags: challenge.tags,
-      instanceSlug: challenge.instanceSlug ?? undefined,
-      usesVm: challenge.usesVm && challenge.deploymentStatus === 'READY',
-      connectionType: challenge.connectionType,
-      connectionUrl: challenge.connectionUrl ?? undefined,
-    }));
+    const solvedIds = new Set(rows.filter((r) => r.solves.length > 0).map((r) => r.id));
+    const titleById = new Map(rows.map((r) => [r.id, r.title]));
+
+    return rows.map((challenge) => {
+      const missingIds = challenge.prerequisiteIds.filter((pid) => pid !== challenge.id && !solvedIds.has(pid));
+      const locked = missingIds.length > 0;
+      const requiredChallenges = missingIds.map((pid) => titleById.get(pid) ?? '선행 문제');
+      return {
+        id: challenge.id,
+        title: challenge.title,
+        summary: locked ? `선행 문제 해결 필요: ${requiredChallenges.join(', ')}` : challenge.summary,
+        description: locked ? '' : challenge.description,
+        author: challenge.author ?? undefined,
+        fileUrl: locked ? undefined : challenge.fileUrl ?? undefined,
+        attachmentName: locked ? undefined : challenge.attachmentName ?? undefined,
+        category: challenge.category.slug,
+        points: calculateChallengePoints(challenge, challenge._count.solves),
+        solves: challenge._count.solves,
+        difficulty: challenge.difficulty,
+        solved: challenge.solves.length > 0,
+        locked,
+        requiredChallenges: locked ? requiredChallenges : undefined,
+        tags: challenge.tags,
+        instanceSlug: locked ? undefined : challenge.instanceSlug ?? undefined,
+        usesVm: locked ? false : challenge.usesVm && challenge.deploymentStatus === 'READY',
+        connectionType: challenge.connectionType,
+        connectionUrl: locked ? undefined : challenge.connectionUrl ?? undefined,
+      };
+    });
   } catch (error) {
     console.error('Unable to load challenges from PostgreSQL.', error);
     return [];
@@ -127,6 +139,7 @@ export async function getAdminChallenges(targetCtfId?: string): Promise<AdminCha
       dynamicFlag: true,
       difficulty: true,
       tags: true,
+      prerequisiteIds: true,
       instanceSlug: true,
       usesVm: true,
       usesCompose: true,
@@ -166,6 +179,7 @@ export async function getAdminChallenges(targetCtfId?: string): Promise<AdminCha
     dynamicFlag: challenge.dynamicFlag,
     difficulty: challenge.difficulty,
     tags: challenge.tags,
+    prerequisiteIds: challenge.prerequisiteIds,
     instanceSlug: challenge.instanceSlug ?? '',
     usesVm: challenge.usesVm,
     usesCompose: challenge.usesCompose,

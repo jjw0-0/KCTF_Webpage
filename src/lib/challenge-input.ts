@@ -17,6 +17,7 @@ export const challengeInputSchema = z.object({
   decrementPerSolve: z.number().int().min(1).max(10_000).default(10),
   difficulty: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).default('INTERMEDIATE'),
   tags: z.array(z.string().trim().min(1).max(24)).max(8).default([]),
+  prerequisiteIds: z.array(z.string().trim().min(1).max(64)).max(20).default([]),
   flag: z.string().trim().max(256).optional(),
   dynamicFlag: z.boolean().default(false),
   instanceSlug: z.string().trim().max(100)

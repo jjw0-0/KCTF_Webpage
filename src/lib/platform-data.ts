@@ -22,6 +22,8 @@ export type Challenge = {
   solves: number;
   difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
   solved?: boolean;
+  locked?: boolean;
+  requiredChallenges?: string[];
   tags: string[];
   instanceSlug?: string;
   usesVm?: boolean;

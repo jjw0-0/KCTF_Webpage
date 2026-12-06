@@ -265,6 +265,7 @@ model Challenge {
   decrementPerSolve Int              @default(10)
   difficulty    ChallengeDifficulty @default(INTERMEDIATE)
   tags          String[]            @default([])
+  prerequisiteIds String[]          @default([])
   flag          String?
   dynamicFlag   Boolean             @default(false)
   instanceSlug  String?             @unique

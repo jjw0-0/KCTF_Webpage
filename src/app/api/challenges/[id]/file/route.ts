@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
 import { getActiveCtfId } from '@/lib/ctf-season';
+import { resolveOwner } from '@/lib/ownership';
+import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { prisma } from '@/lib/prisma';
 import { safeDownloadName } from '@/lib/uploads';
@@ -58,8 +60,15 @@ export async function GET(request: Request, { params }: RouteContext) {
       attachmentMimeType: true,
       attachmentSize: true,
       attachmentData: true,
+      prerequisiteIds: true,
     },
   });
+  if (challenge && session.user.role !== 'ADMIN' && challenge.prerequisiteIds.length > 0) {
+    const owner = await resolveOwner(session.user.id).catch(() => null);
+    if (!owner || !(await hasSolvedAllPrerequisites(challenge.prerequisiteIds, owner.key))) {
+      return NextResponse.json({ error: '선행 문제를 먼저 해결해야 합니다.' }, { status: 403 });
+    }
+  }
   if (!challenge?.attachmentData) {
     recordServerLog({
       level: 'WARN',

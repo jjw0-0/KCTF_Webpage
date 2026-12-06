@@ -690,6 +690,9 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .deployment-error-detail p { margin: 0 0 10px; border-left: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); padding: 7px 11px; color: inherit; font: 11.5px/1.65 var(--font-mono), monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
 .flag-label-row { align-items: center; flex-wrap: wrap; }
 .flag-label-title { display: inline-flex; align-items: baseline; gap: 8px; }
+.prereq-picker { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.stacked-card.is-locked { opacity: .55; cursor: not-allowed; }
+.stacked-card-lock-note { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .challenge-form .inline-check, .inline-check { position: relative; display: inline-flex; width: auto; min-height: 30px; cursor: pointer; flex-direction: row; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 10px; background: var(--field-surface); color: var(--text-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
 .inline-check:hover { border-color: rgba(77,224,167,.48); color: var(--text-primary); }
 .inline-check.is-checked { border-color: rgba(77,224,167,.7); background: rgba(77,224,167,.1); color: var(--green); }
