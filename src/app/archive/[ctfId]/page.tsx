@@ -39,80 +39,83 @@ export default async function ArchiveDetailPage({ params, searchParams }: Archiv
 
   const period = ctf.startTime && ctf.endTime
     ? `${formatEventDate(ctf.startTime)} — ${formatEventDate(ctf.endTime)}`
-    : `${ctf.year}년`;
+    : `${ctf.year}`;
 
   return (
     <PageLayout>
       <main id="main-content" className="archive-main" tabIndex={-1}>
         <div className="archive-breadcrumb">
-          <Link href="/archive">← 모든 CTF 보기</Link>
-          {ctf.isActive && <Link href="/challenges" className="button button-primary">현재 대회 참여하기</Link>}
+          <Link href="/archive">← Archive</Link>
+          {ctf.isActive && <Link href="/challenges" className="archive-enter-link">대회 입장 ↗</Link>}
         </div>
 
-        <header className="archive-detail-hero">
-          <p className="eyebrow">{ctf.year} · {ctf.mode === 'TEAM' ? 'TEAM' : 'INDIVIDUAL'} · {ctf.status}</p>
-          <h1>{ctf.name}</h1>
-          <p className="archive-subtitle">{ctf.description || '경기대학교 정보보안 동아리 K.knock CTF'}</p>
-          <div className="archive-detail-stats">
-            <span>기간: {period}</span>
-            <span>문제 {challenges.length}개</span>
-            <span>참가 기록 {leaderboard.length}명</span>
+        <header className="archive-header">
+          <div className="archive-title-block">
+            <p className="archive-kicker">
+              {ctf.year} · {ctf.mode === 'TEAM' ? 'TEAM' : 'SOLO'} · {period}
+            </p>
+            <h1>{ctf.name}</h1>
+            {ctf.description && <p className="archive-desc">{ctf.description}</p>}
           </div>
-          <nav className="archive-filter-bar" aria-label="아카이브 탭" style={{ marginTop: 18 }}>
+          <nav className="archive-tabs" aria-label="아카이브 탭">
             <Link
               href={`/archive/${encodeURIComponent(ctf.id)}?tab=challenges`}
-              className={tab !== 'scoreboard' ? 'archive-filter-pill is-active' : 'archive-filter-pill'}
+              className={tab !== 'scoreboard' ? 'archive-tab is-active' : 'archive-tab'}
             >
-              문제 ({challenges.length})
+              Challenges ({challenges.length})
             </Link>
             <Link
               href={`/archive/${encodeURIComponent(ctf.id)}?tab=scoreboard`}
-              className={tab === 'scoreboard' ? 'archive-filter-pill is-active' : 'archive-filter-pill'}
+              className={tab === 'scoreboard' ? 'archive-tab is-active' : 'archive-tab'}
             >
-              스코어보드 ({leaderboard.length})
+              Scoreboard ({leaderboard.length})
             </Link>
           </nav>
         </header>
 
         {tab === 'scoreboard' ? (
-          <section className="admin-panel">
-            <div className="admin-panel-heading">
-              <div><h3>최종 스코어보드</h3><p>{ctf.name} 순위 기록</p></div>
-            </div>
-            {leaderboard.length === 0 ? (
-              <p className="admin-empty-state" style={{ padding: 28 }}>스코어보드가 비어 있습니다.</p>
-            ) : (
-              <div className="participant-list" role="list">
-                {leaderboard.map((entry) => (
-                  <article key={entry.userId} role="listitem">
-                    <div className="participant-identity">
-                      <strong>#{entry.rank} · {entry.name}</strong>
-                      <small>{entry.score} pts · {entry.solved} solves</small>
-                    </div>
-                  </article>
-                ))}
+          leaderboard.length === 0 ? (
+            <div className="archive-empty"><p>스코어보드가 비어 있습니다.</p></div>
+          ) : (
+            <section className="archive-ledger" aria-label="최종 스코어보드">
+              <div className="archive-ledger-head is-score" aria-hidden="true">
+                <span>RANK</span>
+                <span>PLAYER</span>
+                <span>SOLVES</span>
+                <span>SCORE</span>
               </div>
-            )}
-          </section>
+              {leaderboard.map((entry) => (
+                <div key={entry.userId} className="archive-row is-score">
+                  <span className="archive-row-year">#{String(entry.rank).padStart(2, '0')}</span>
+                  <span className="archive-row-title"><strong>{entry.name}</strong></span>
+                  <span className="archive-row-meta">{entry.solved} solves</span>
+                  <span className="archive-row-status is-live">{entry.score} pts</span>
+                </div>
+              ))}
+            </section>
+          )
         ) : challenges.length === 0 ? (
           <div className="archive-empty"><p>공개된 문제가 없습니다.</p></div>
         ) : (
-          <section className="archive-card-grid" aria-label="문제 목록">
+          <section className="archive-ledger" aria-label="문제 목록">
+            <div className="archive-ledger-head is-challs" aria-hidden="true">
+              <span>CATEGORY</span>
+              <span>CHALLENGE</span>
+              <span>DIFFICULTY</span>
+              <span>SOLVES</span>
+              <span>POINTS</span>
+            </div>
             {challenges.map((challenge) => (
-              <article key={challenge.id} className="archive-card archive-challenge-card">
-                <div className="archive-card-top">
-                  <span className="archive-badge is-upcoming">{challenge.category.toUpperCase()}</span>
-                  <span className="archive-year">{challenge.points} pts</span>
-                </div>
-                <div className="archive-card-body">
-                  <h2>{challenge.title}</h2>
-                  <p>{challenge.summary || '문제 설명이 없습니다.'}</p>
-                </div>
-                <div className="archive-card-meta">
-                  <span>{challenge.difficulty}</span>
-                  <span>{challenge.solves} solves</span>
-                </div>
-              </article>
+              <div key={challenge.id} className="archive-row is-challs">
+                <span className="archive-row-year">{challenge.category.toUpperCase()}</span>
+                <span className="archive-row-title">
+                  <strong>{challenge.title}</strong>
+                  {challenge.summary && <small>{challenge.summary}</small>}
+                </span>
+                <span className="archive-row-meta">{challenge.difficulty}</span>
+                <span className="archive-row-meta">{challenge.solves}</span>
+                <span className="archive-row-status">{challenge.points} pts</span>
+              </div>
             ))}
           </section>
         )}
