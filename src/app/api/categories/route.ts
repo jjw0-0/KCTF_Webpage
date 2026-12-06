@@ -22,6 +22,7 @@ const categoriesSchema = z.object({
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(40),
+  slug: z.string().trim().max(40).optional(),
 });
 
 function slugify(value: string) {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest) {
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: '카테고리 이름을 확인해 주세요.' }, { status: 400 });
 
-  const baseSlug = slugify(parsed.data.name);
+  const baseSlug = slugify(parsed.data.slug || parsed.data.name);
   const existing = await prisma.category.findMany({
     where: { ctfId: (await getActiveCtfId()), slug: { startsWith: baseSlug } },
     select: { slug: true },

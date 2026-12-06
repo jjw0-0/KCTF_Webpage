@@ -114,6 +114,7 @@ export default function AdminDashboard({
   const [challenges, setChallenges] = useState(initialChallenges);
   const [activeNav, setActiveNav] = useState<NavItem>('challenges');
   const [newCategory, setNewCategory] = useState('');
+  const [newCategorySlug, setNewCategorySlug] = useState('');
   const [notice, setNoticeMessage] = useState('');
   const [noticeTone, setNoticeTone] = useState<'neutral' | 'error'>('neutral');
   const [isDirty, setIsDirty] = useState(false);
@@ -196,12 +197,13 @@ export default function AdminDashboard({
       const response = await fetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newCategory }),
+        body: JSON.stringify({ name: newCategory, slug: newCategorySlug.trim() || undefined }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '카테고리를 추가하지 못했습니다.');
       setCategories(payload.categories);
       setNewCategory('');
+      setNewCategorySlug('');
       setIsDirty(false);
       setNotice('새 카테고리가 참가자 화면에 반영되었습니다.');
     } catch (error) {
@@ -644,6 +646,8 @@ export default function AdminDashboard({
               <form onSubmit={(event) => { event.preventDefault(); void addCategory(); }} className="add-category-form">
                 <label htmlFor="new-category" className="sr-only">새 카테고리명</label>
                 <input id="new-category" name="newCategory" autoComplete="off" disabled={isSaving || isDirty} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={isDirty ? '변경사항을 먼저 저장하세요' : '카테고리 이름…'} />
+                <label htmlFor="new-category-slug" className="sr-only">새 카테고리 주소</label>
+                <input id="new-category-slug" name="newCategorySlug" autoComplete="off" disabled={isSaving || isDirty} value={newCategorySlug} onChange={(event) => setNewCategorySlug(event.target.value)} placeholder="주소 (예: web)" />
                 <button type="submit" disabled={isSaving || isDirty}>추가</button>
               </form>
             </div>
