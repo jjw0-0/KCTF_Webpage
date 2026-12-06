@@ -841,20 +841,35 @@ export default function AdminDashboard({
               </div>
 
               <div className="form-field wide">
-                <span className="field-label-row flag-label-row">
-                  <span className="flag-label-title">
-                    <strong>플래그</strong>
-                    {!editingChallengeId
-                      ? <small>{challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력'}</small>
-                      : !editingChallenge?.flag && <small>기존 플래그 없음 · 입력 필요</small>}
-                  </span>
-                  <label className={challengeForm.dynamicFlag ? 'inline-check is-checked' : 'inline-check'}>
-                    <input type="checkbox" checked={challengeForm.dynamicFlag} onChange={(event) => setChallengeForm({ ...challengeForm, dynamicFlag: event.target.checked })} />
-                    <span aria-hidden="true" />
-                    팀/개인별 Dynamic flag
-                  </label>
+                <span className="field-label-row">
+                  <strong>플래그</strong>
+                  {!editingChallengeId
+                    ? <small>{challengeForm.dynamicFlag ? '팀/개인별 자동 생성' : (challengeForm.usesVm ? 'Deploy ZIP 원본 플래그' : '필수 입력')}</small>
+                    : !editingChallenge?.flag && !challengeForm.dynamicFlag && <small>기존 플래그 없음 · 입력 필요</small>}
                 </span>
-                <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
+                <div className="flag-input-group">
+                  <div className="flag-mode-toggle" role="radiogroup" aria-label="플래그 방식">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!challengeForm.dynamicFlag}
+                      className={!challengeForm.dynamicFlag ? 'is-active' : undefined}
+                      onClick={() => setChallengeForm({ ...challengeForm, dynamicFlag: false })}
+                    >
+                      Static
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={challengeForm.dynamicFlag}
+                      className={challengeForm.dynamicFlag ? 'is-active' : undefined}
+                      onClick={() => setChallengeForm({ ...challengeForm, dynamicFlag: true })}
+                    >
+                      Dynamic
+                    </button>
+                  </div>
+                  <input name="flag" autoComplete="off" spellCheck={false} required={!editingChallengeId && !challengeForm.dynamicFlag} disabled={challengeForm.dynamicFlag} type="text" maxLength={256} placeholder={challengeForm.dynamicFlag ? '소유 토큰으로 자동 생성됩니다' : 'KCTF{…}'} value={challengeForm.flag} onChange={(event) => setChallengeForm({ ...challengeForm, flag: event.target.value })} />
+                </div>
               </div>
 
               <div className="form-field wide">

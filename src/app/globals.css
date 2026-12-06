@@ -688,8 +688,14 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .deployment-error-detail summary::before { width: 7px; height: 7px; border: solid currentcolor; border-width: 0 1px 1px 0; content: ""; transform: rotate(-45deg); transition: transform .16s ease; }
 .deployment-error-detail[open] summary::before { transform: rotate(45deg); }
 .deployment-error-detail p { margin: 0 0 10px; border-left: 1px solid color-mix(in srgb, var(--danger) 38%, transparent); padding: 7px 11px; color: inherit; font: 11.5px/1.65 var(--font-mono), monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
-.flag-label-row { align-items: center; flex-wrap: wrap; }
-.flag-label-title { display: inline-flex; align-items: baseline; gap: 8px; }
+.flag-input-group { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.flag-mode-toggle { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field-surface); }
+.flag-mode-toggle button { min-width: 74px; height: 34px; border: 0; border-radius: 4px; padding: 0 12px; background: transparent; color: var(--text-secondary); font: 500 12px var(--font-mono), monospace; transition: background .15s ease, color .15s ease; }
+.flag-mode-toggle button:hover { color: var(--text-primary); }
+.flag-mode-toggle button.is-active { background: rgba(77,224,167,.14); color: var(--green); }
+@media (max-width: 640px) {
+  .flag-input-group { grid-template-columns: 1fr; }
+}
 .prereq-picker { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
 .stacked-card.is-locked { opacity: .55; cursor: not-allowed; }
 .stacked-card-lock-note { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
