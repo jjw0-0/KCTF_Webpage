@@ -50,8 +50,15 @@ export default function AdminSeasons() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    fetch('/api/admin/ctfs', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (active && payload?.seasons) setSeasons(payload.seasons);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   function startEdit(season: SeasonItem) {
     setEditingId(season.id);
