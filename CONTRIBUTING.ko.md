@@ -27,7 +27,7 @@ npm run prisma:generate
 npx prisma migrate deploy
 npm run test:e2e:seed
 npx playwright install chromium
-npx playwright test tests/e2e/auth-api.spec.ts
+npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts --project=chromium
 npm run test:auth
 docker stop kctf-e2e-db
 ```

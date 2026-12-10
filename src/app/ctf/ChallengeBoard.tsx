@@ -3,14 +3,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useSearchParams } from 'next/navigation';
 import { Category, Challenge } from '@/lib/platform-data';
+import { getCategoryAddressValue } from '@/lib/category-address';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
 import InstanceControl from './InstanceControl';
 import ChallengeDescription from '@/components/ChallengeDescription';
 import { getTcpCommand, safeResourceUrl } from '@/lib/challenge-media';
 
 type ChallengeBoardProps = {
-  initialCategory: string;
   initialChallengeId?: string;
   schedule?: CtfSchedule;
   isAuthenticated: boolean;
@@ -22,12 +23,11 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => { finished: Promise<void> };
 };
 
-export default function ChallengeBoard({ initialCategory, initialChallengeId, isAuthenticated, categories, challenges: initialChallenges }: ChallengeBoardProps) {
+export default function ChallengeBoard({ initialChallengeId, isAuthenticated, categories, challenges: initialChallenges }: ChallengeBoardProps) {
   const visibleCategories = useMemo(() => categories.filter((category) => category.visible), [categories]);
   const [challenges, setChallenges] = useState(initialChallenges);
-  const [activeCategory, setActiveCategory] = useState(
-    visibleCategories.some((category) => category.slug === initialCategory) ? initialCategory : 'all',
-  );
+  const requestedCategory = useSearchParams().get('category');
+  const activeCategory = visibleCategories.find((category) => category.id === requestedCategory || category.internalValue === requestedCategory)?.id ?? 'all';
   const [selected, setSelected] = useState<Challenge | null>(
     () => initialChallenges.find((challenge) => challenge.id === initialChallengeId) ?? null,
   );
@@ -142,13 +142,23 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
 
   const groups = useMemo(() => {
     return visibleCategories.flatMap((category) => {
-      if (activeCategory !== 'all' && activeCategory !== category.slug) return [];
-      const items = challenges.filter((challenge) => challenge.category === category.slug);
+      if (activeCategory !== 'all' && activeCategory !== category.id) return [];
+      const items = challenges.filter((challenge) => challenge.categoryId === category.id);
       return items.length ? [{ category, items }] : [];
     });
   }, [activeCategory, challenges, visibleCategories]);
 
   const resultCount = groups.reduce((count, group) => count + group.items.length, 0);
+
+  const selectCategory = (id: string) => {
+    const url = new URL(window.location.href);
+    if (id === 'all') url.searchParams.delete('category');
+    else {
+      const category = visibleCategories.find((item) => item.id === id);
+      url.searchParams.set('category', category ? getCategoryAddressValue(category) : id);
+    }
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  };
 
   const openChallenge = (challenge: Challenge, source: HTMLElement) => {
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -215,10 +225,10 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
         <h1 className="challenge-board-title">Challenges</h1>
         <div className="challenge-tools">
           <div className="category-tabs" role="group" aria-label="카테고리 필터">
-            <button type="button" aria-pressed={activeCategory === 'all'} className={activeCategory === 'all' ? 'active' : ''} onClick={() => setActiveCategory('all')}>ALL</button>
+            <button type="button" aria-pressed={activeCategory === 'all'} className={activeCategory === 'all' ? 'active' : ''} onClick={() => selectCategory('all')}>ALL</button>
             {visibleCategories.map((category) => (
-              <button key={category.id} type="button" aria-pressed={activeCategory === category.slug} className={activeCategory === category.slug ? 'active' : ''} onClick={() => setActiveCategory(category.slug)}>
-                {category.shortName}
+              <button key={category.id} type="button" aria-pressed={activeCategory === category.id} className={activeCategory === category.id ? 'active' : ''} onClick={() => selectCategory(category.id)}>
+                {category.name}
               </button>
             ))}
           </div>
@@ -229,7 +239,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
         {groups.map(({ category, items }) => (
           <section className="challenge-group" key={category.id} aria-labelledby={`category-${category.id}`}>
             <div className="challenge-group-title">
-              <h2 id={`category-${category.id}`}>{category.shortName}</h2>
+              <h2 id={`category-${category.id}`}>{category.name}</h2>
               <span>{String(items.length).padStart(2, '0')}</span>
             </div>
             <div
@@ -265,7 +275,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                     </svg>
                     <span className="card-beam" aria-hidden="true" />
                     <span className="card-id">
-                      <span>{category.shortName} / {String(index + 1).padStart(3, '0')}</span>
+                      <span>{category.name} / {String(index + 1).padStart(3, '0')}</span>
                       <span className={`card-state ${challenge.solved ? 'is-cleared' : ''}`}>
                         {challenge.locked
                           ? <span>LOCKED</span>
@@ -296,7 +306,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
         {!resultCount && (
           <div className="empty-state">
             <p>선택한 카테고리에 문제가 없습니다.</p>
-            <button type="button" onClick={() => setActiveCategory('all')}>전체 문제 보기</button>
+            <button type="button" onClick={() => selectCategory('all')}>전체 문제 보기</button>
           </div>
         )}
       </div>
@@ -306,7 +316,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
           <section
             ref={dialogRef}
             className={`challenge-dialog ${transitionChallengeId === selected.id ? 'is-shared-transition' : ''}`}
-            style={{ '--category-accent': visibleCategories.find((category) => category.slug === selected.category)?.color ?? '#34b27b', viewTransitionName: transitionChallengeId === selected.id ? 'challenge-panel' : undefined } as React.CSSProperties}
+            style={{ '--category-accent': visibleCategories.find((category) => category.id === selected.categoryId)?.color ?? '#34b27b', viewTransitionName: transitionChallengeId === selected.id ? 'challenge-panel' : undefined } as React.CSSProperties}
             role="dialog"
             aria-modal="true"
             aria-labelledby="challenge-dialog-title"
@@ -431,7 +441,7 @@ export default function ChallengeBoard({ initialCategory, initialChallengeId, is
                 </div>
                 {!isAuthenticated && selected && (
                   <p className="submission-message error" role="status">
-                    플래그를 제출하려면 <a href={`/login?callbackUrl=${encodeURIComponent(`/challenges?category=${activeCategory}&challenge=${selected.id}`)}`}>로그인해 주세요.</a>
+                    플래그를 제출하려면 <a href={`/login?callbackUrl=${encodeURIComponent(`/challenges?category=${getCategoryAddressValue(visibleCategories.find((category) => category.id === activeCategory) ?? { id: activeCategory })}&challenge=${selected.id}`)}`}>로그인해 주세요.</a>
                   </p>
                 )}
               </form>

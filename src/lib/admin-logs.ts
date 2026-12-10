@@ -455,7 +455,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
           select: {
             title: true,
             points: true,
-            category: { select: { shortName: true } },
+            category: { select: { name: true } },
           },
         },
       },
@@ -531,7 +531,7 @@ export async function getAdminLogs(): Promise<AdminLogsPayload> {
     username: sub.user.username,
     email: sub.user.email,
     challengeTitle: sub.challenge.title,
-    category: sub.challenge.category.shortName,
+    category: sub.challenge.category.name,
     points: sub.challenge.points,
     isCorrect: sub.isCorrect,
     flag: sub.flag,

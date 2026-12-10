@@ -269,7 +269,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 
 .landing-grid {
   display: grid;
-  grid-template-columns: minmax(390px, 1fr) minmax(360px, .82fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, .82fr);
   align-items: center;
   gap: clamp(72px, 11vw, 176px);
 }
@@ -299,10 +299,12 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 }
 .landing-mark p { position: relative; z-index: 2; display: flex; justify-content: center; gap: 22px; margin: -68px 0 0; color: #49c996; font: 500 15px var(--font-mono), monospace; letter-spacing: .025em; }
 
-.landing-categories { max-width: 520px; }
+/* .landing-categories { max-width: 520px; } */
+.landing-categories { min-width: 0; }
 .landing-categories h2 { width: fit-content; margin: 0 0 34px; border-bottom: 1px solid #34b27b; padding-bottom: 10px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
-.landing-categories div { display: grid; grid-template-columns: repeat(4, minmax(62px, 1fr)); gap: 30px 38px; }
-.landing-categories span { position: relative; width: fit-content; padding-bottom: 4px; color: #dce3df; font-size: 17px; font-weight: 500; cursor: default; transition: color .2s ease; }
+.landing-categories div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 30px 38px; }
+.landing-categories span { position: relative; flex: 0 0 auto; width: max-content; max-width: 100%; overflow: hidden; padding-bottom: 4px; color: #dce3df; font-size: 17px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; cursor: default; transition: color .2s ease; }
+.landing-categories p { margin: 0; color: var(--text-muted); }
 .landing-categories span::after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; content: ""; background: var(--green); transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
 .landing-categories span:hover { color: var(--green); }
 .landing-categories span:hover::after { transform: scaleX(1); }
@@ -323,7 +325,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 @media (max-width: 520px) {
   .landing-electric-logo { height: clamp(160px, 46vw, 210px); }
   .landing-mark p { margin-top: -38px; gap: 12px; font-size: 12px; }
-  .landing-categories div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  .landing-categories div { gap: 20px 24px; }
 }
 
 .eyebrow {
@@ -539,13 +541,15 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .challenge-list-notice { margin: 0; border-bottom: 1px solid var(--line); padding: 10px 20px; background: rgba(77,224,167,.045); color: #8bdab9; font-size: 13px; }
 .challenge-list-notice.error { background: rgba(255,107,113,.055); color: var(--danger); }
 @keyframes challenge-editor-in { from { opacity: 0; transform: translateY(-8px); clip-path: inset(0 0 12%); } to { opacity: 1; transform: translateY(0); clip-path: inset(0); } }
-.add-category-form { display: flex; overflow: hidden; border: 1px solid #25382f; border-radius: 6px; }
-.add-category-form input { width: 180px; border: 0; outline: 0; padding: 8px 12px; background: var(--field-surface); color: var(--text-primary); font-size: 13px; }
+.category-panel-heading { flex-wrap: wrap; }
+.add-category-form { display: grid; width: min(100%, 600px); grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; overflow: hidden; border: 1px solid #25382f; border-radius: 6px; }
+.add-category-form input { min-width: 0; width: 100%; border: 0; outline: 0; padding: 8px 12px; background: var(--field-surface); color: var(--text-primary); font-size: 13px; }
+.add-category-form input:focus-visible { box-shadow: inset 0 -2px var(--green); }
 .add-category-form button { min-height: 36px; padding: 0 14px; background: rgba(77,224,167,.1); color: var(--green); font-size: 13px; font-weight: 600; }
 
 .category-admin-table { width: 100%; overflow-x: auto; scrollbar-color: var(--line-strong) transparent; scrollbar-width: thin; }
 .table-scroll-hint { display: none; }
-.category-admin-row { display: grid; min-width: 680px; grid-template-columns: 104px minmax(200px, 1.4fr) 96px 140px 80px; align-items: center; border-bottom: 1px solid rgba(170,255,218,.08); padding: 12px 20px; font-size: 13px; }
+.category-admin-row { display: grid; min-width: 840px; grid-template-columns: 104px minmax(200px, 1.4fr) 160px 72px 112px 64px; align-items: center; border-bottom: 1px solid rgba(170,255,218,.08); padding: 12px 20px; font-size: 13px; }
 .category-admin-row.table-head { padding-block: 10px; background: rgba(255,255,255,.018); font: 500 12px var(--font-sans), sans-serif; letter-spacing: 0; color: var(--text-secondary); }
 .category-order { display: flex; align-items: center; gap: 10px; }
 .category-order strong { font: 500 13px var(--font-mono), monospace; color: #7d8a83; }
@@ -556,7 +560,8 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .category-edit-fields { display: flex; flex-direction: column; gap: 2px; }
 .category-edit-fields input { width: min(100%, 220px); border: 0; border-bottom: 1px solid transparent; outline: none; background: transparent; color: var(--text-primary); font-size: 14px; font-weight: 500; }
 .category-edit-fields input:focus { border-color: var(--green); }
-.category-edit-fields span { font: 12px var(--font-mono), monospace; color: #65726b; }
+.category-address-hint { margin: 0; border-bottom: 1px solid var(--line); padding: 12px 20px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.category-edit-fields a { max-width: 100%; overflow-wrap: anywhere; font: 12px var(--font-mono), monospace; color: #65726b; }
 .category-count { font: 500 13px var(--font-mono), monospace; color: #929f98; }
 .visibility-toggle { display: flex; min-height: 32px; cursor: pointer; align-items: center; gap: 8px; }
 .visibility-toggle input { position: absolute; opacity: 0; pointer-events: none; }
@@ -840,7 +845,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 }
 
 @media (max-width: 980px) {
-  .category-admin-row { min-width: 600px; grid-template-columns: 120px minmax(150px, 1.35fr) 64px 100px 64px; padding-inline: 18px; }
+  .category-admin-row { min-width: 760px; grid-template-columns: 104px minmax(150px, 1.35fr) 144px 64px 100px 64px; padding-inline: 18px; }
   .category-order { gap: 8px; }
   .event-admin-form { grid-template-columns: 1fr; }
   .event-time-range,
@@ -877,8 +882,11 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   .admin-panel-heading { align-items: flex-start; flex-direction: column; }
   .challenge-list-heading .challenge-add-button { width: 100%; min-height: 44px; justify-content: center; }
   .challenge-editor-heading { padding-inline: 20px; }
-  .add-category-form { width: 100%; }
-  .add-category-form input { flex: 1; width: auto; }
+  .add-category-form { width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .add-category-form input { min-height: 44px; }
+  .add-category-form #new-category,
+  .add-category-form button { grid-column: 1 / -1; }
+  .add-category-form button { min-height: 44px; }
   .admin-panel-footer { align-items: flex-start; flex-direction: column; }
   .challenge-admin-form { grid-template-columns: 1fr; padding: 20px; }
   .challenge-admin-form > .wide, .challenge-form-actions { grid-column: auto; }
@@ -1213,7 +1221,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .challenge-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 4vw 12px; }
 .challenge-board-title { margin: 0; font-size: clamp(24px, 2.8vw, 32px); font-weight: 600; line-height: 1.2; letter-spacing: -.025em; color: var(--text-primary); }
 .challenge-tools { display: flex; max-width: 760px; min-width: 0; flex: 1; flex-direction: column; align-items: flex-end; justify-content: center; gap: 12px; }
-.challenge-tools .category-tabs { max-width: 100%; justify-content: flex-end; }
+.challenge-tools .category-tabs { max-width: 100%; justify-content: flex-start; }
 
 .challenge-groups { display: flex; flex-direction: column; gap: 28px; padding: 12px 4vw 0; }
 .challenge-group { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 310px; }

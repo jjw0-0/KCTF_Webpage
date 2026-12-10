@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import { auth } from '@/auth';
 import { extractHeadersMeta, recordServerLog } from '@/lib/admin-logs';
-import { getCategories } from '@/lib/categories';
+import { getCategories, resolveLegacyCategoryId } from '@/lib/categories';
+import { getCategoryAddressValue } from '@/lib/category-address';
 import { getChallenges } from '@/lib/challenges';
 import { getCtfSchedule } from '@/lib/ctf-schedule';
 import ChallengeBoard from '@/app/ctf/ChallengeBoard';
@@ -50,12 +51,23 @@ export default async function ChallengesPage({ searchParams }: ChallengesPagePro
   }
 
   if (session.user.registrationStatus !== 'APPROVED') redirect('/registration-status');
+  if (category && category !== 'all') {
+    let selected = categories.find((item) => item.id === category || item.internalValue === category);
+    if (!selected) {
+      const legacyId = await resolveLegacyCategoryId(category);
+      selected = categories.find((item) => item.id === legacyId);
+    }
+    if (selected && getCategoryAddressValue(selected) !== category) {
+      const params = new URLSearchParams({ category: getCategoryAddressValue(selected) });
+      if (challenge) params.set('challenge', challenge);
+      redirect(`/challenges?${params.toString()}`);
+    }
+  }
   const challenges = await getChallenges(session.user.id);
 
   return (
     <PageLayout>
       <ChallengeBoard
-        initialCategory={category ?? 'all'}
         initialChallengeId={challenge}
         schedule={schedule}
         isAuthenticated

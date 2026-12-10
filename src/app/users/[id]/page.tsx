@@ -31,7 +31,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
             id: true,
             points: true,
             solvedAt: true,
-            challenge: { select: { title: true, category: { select: { slug: true } } } },
+            challenge: { select: { title: true, category: { select: { name: true } } } },
           },
         },
       },
@@ -65,7 +65,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           <div><h2>해결한 문제</h2></div>
           {user.solves.length ? user.solves.map((solve) => (
             <article key={solve.id}>
-              <div><strong>{solve.challenge.title}</strong><small>{solve.challenge.category.slug.toUpperCase()}</small></div>
+              <div><strong>{solve.challenge.title}</strong><small>{solve.challenge.category.name}</small></div>
               <b>+{solve.points}</b>
               <time dateTime={solve.solvedAt.toISOString()}>{dateFormatter.format(solve.solvedAt)}</time>
             </article>

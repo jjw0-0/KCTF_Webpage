@@ -65,7 +65,7 @@ jobs:
           cp -R public/. .next/standalone/public/
           cp -R .next/static/. .next/standalone/.next/static/
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/e2e/auth-api.spec.ts
+      - run: npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts --project=chromium
         env:
           PLAYWRIGHT_WEB_SERVER_COMMAND: HOSTNAME=127.0.0.1 PORT=3100 node .next/standalone/server.js
       - name: Test KGU admission and master login
