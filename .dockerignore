@@ -1,9 +1,12 @@
 Dockerfile
 .dockerignore
 node_modules
+**/node_modules
 npm-debug.log
+# Host build output and compiler caches stay outside the build context.
 .next
 .git
+**/.git
 .gitignore
 README.md
 .env*.local
@@ -16,3 +19,13 @@ playwright-report
 output
 postgres-data
 files
+# Generated clients are regenerated for the container's platform.
+src/generated/prisma
+*.tsbuildinfo
+# Host runtime data and Python environments are not build inputs.
+data
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/*.pyc

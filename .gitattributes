@@ -1,0 +1,2 @@
+# Deployment scripts must remain executable by Linux /bin/sh after Windows checkout.
+*.sh text eol=lf

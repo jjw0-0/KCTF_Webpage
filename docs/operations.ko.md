@@ -50,7 +50,15 @@
 
 ## 운영 환경 업데이트 및 확인
 
-변경 사항과 데이터베이스 마이그레이션을 검토하고, 현재 PostgreSQL을 백업한 뒤 승인된 리비전에서 `./scripts/deploy-prod.sh`를 실행합니다. 이 스크립트는 앱, instancer, 마이그레이션 이미지를 빌드하고, `prisma migrate deploy`와 `prisma db seed`를 실행한 다음 PostgreSQL, instancer, 앱을 시작합니다. 함께 제공되는 Caddy 컨테이너는 생성하거나 업데이트하지 **않습니다**. 이후 서비스 상태와 상태 점검 엔드포인트를 확인하세요.
+첫 빌드에서는 의존성을 내려받아야 합니다. npm과 uv 다운로드는 아키텍처별 BuildKit 캐시에 보관하고, 최종 이미지에는 포함하지 않습니다. Prisma 클라이언트 생성은 패키지·스키마가 바뀔 때만 다시 실행하며, 문서 변경은 웹 컴파일을 무효화하지 않습니다. npm 설치의 자동 audit 요청은 빌드에서 제외하고 CI의 별도 보안 검사에서 실행합니다.
+
+학교 API는 원본 서브모듈을 수정하지 않고 `services/kgu-auth/Dockerfile`에서 빌드합니다. 잠금 파일의 운영 의존성과 설치된 패키지만 실행 이미지로 복사하고 uv·다운로드 캐시·개발 의존성은 제외합니다. 선택적으로 `docker build -f services/kgu-auth/Dockerfile --target test -t kctf-auth-test .`와 `docker run --rm --network none kctf-auth-test`로 확인할 수 있습니다. 현재 고정된 상류 테스트의 이전 모듈명과 응답 문구만 테스트 이미지 안에서 보정하며, 운영 소스와 상태·세션·파서 검증은 유지합니다.
+
+마이그레이션 이미지는 Dockerfile의 `migrate` 대상과 `services/migrate/`의 별도 잠금 파일을 사용합니다. Prisma, 생성된 클라이언트, 마이그레이션 및 seed 실행 의존성만 포함하며 Next.js 빌드를 실행하거나 웹 빌드 결과물과 npm 다운로드 캐시를 담지 않습니다. Prisma나 seed 의존성을 업데이트할 때는 마이그레이션용 패키지와 잠금 파일도 함께 갱신하고, Prisma CLI와 클라이언트 버전을 맞추세요.
+
+Docker 빌드는 `/app/.next/cache`의 Next.js 컴파일 캐시를 BuildKit 캐시 마운트에 보관합니다. 같은 빌더에서 소스를 수정해 다시 빌드하면 캐시를 재사용하며, 배포 명령에 별도 옵션을 추가할 필요는 없습니다. 캐시는 대상 아키텍처별로 분리하고 컴파일 중에는 잠가 동시 빌드의 충돌을 방지합니다. 최초 빌드에는 캐시가 없고, 빌더 캐시를 삭제하면 다시 초기 빌드가 됩니다. 캐시 마운트는 최종 이미지에 포함되지 않습니다. 호스트의 `.next/` 전체는 캐시를 포함해 Git과 Docker 빌드 컨텍스트에서 제외됩니다.
+
+변경 사항과 데이터베이스 마이그레이션을 검토하고, 현재 PostgreSQL을 백업한 뒤 승인된 리비전에서 `./scripts/deploy-prod.sh`를 실행합니다. 이 스크립트는 앱, instancer, 학교 API, 마이그레이션 이미지와 게이트웨이 이미지를 병렬 빌드하고, 모두 성공하면 한 컨테이너에서 `prisma migrate deploy`와 `prisma db seed`를 실행한 다음 PostgreSQL, instancer, 학교 API, 앱을 시작합니다. 각 단계는 `[deploy]` 로그에 소요 시간을 출력하며, 빌드나 마이그레이션 실패 시 서비스 시작을 중단합니다. 함께 제공되는 Caddy 컨테이너는 생성하거나 업데이트하지 **않습니다**. 이후 서비스 상태와 상태 점검 엔드포인트를 확인하세요.
 
 ```bash
 docker compose --env-file .env.prod.local -f docker-compose.prod.yml ps

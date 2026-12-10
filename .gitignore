@@ -14,7 +14,7 @@
 /test-results
 /playwright-report
 
-# next.js
+# Next.js output and caches, including .next/cache/ and .next/dev/cache/
 /.next/
 /out/
 

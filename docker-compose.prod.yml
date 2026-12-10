@@ -24,6 +24,8 @@ services:
       context: .
       dockerfile: Dockerfile
       target: production
+      args:
+        KCTF_BUILD_WORKERS: ${KCTF_BUILD_WORKERS:-}
     container_name: kctf-platform
     restart: unless-stopped
     environment:
@@ -70,7 +72,8 @@ services:
 
   kgu-auth:
     build:
-      context: ./kgu-openapi
+      context: .
+      dockerfile: services/kgu-auth/Dockerfile
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "kgu_openapi.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "warning"]
     environment:
@@ -146,7 +149,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: builder
+      target: migrate
     profiles: ["tools"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}

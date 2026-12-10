@@ -50,7 +50,15 @@ The app binds to `127.0.0.1:${KCTF_HOST_PORT:-3333}`. Configure either [host Cad
 
 ## Updating and checking production
 
-Review changes and database migrations, take a current PostgreSQL backup, then run `./scripts/deploy-prod.sh` on the approved revision. That script builds the app, instancer and migration image; runs `prisma migrate deploy` and `prisma db seed`; and starts PostgreSQL, instancer and app. It does **not** create or update the bundled Caddy container. Check the service state and health endpoint afterward:
+Cold builds still download dependencies. npm and uv downloads use architecture-specific BuildKit cache mounts, excluded from runtime images. Prisma generation reruns only when its packages or schema change; documentation changes do not invalidate web compilation. npm's automatic audit request is omitted from image builds; CI runs separate security checks.
+
+The school API builds through `services/kgu-auth/Dockerfile` without modifying its upstream submodule. Only locked production dependencies and the installed package enter the runtime image; uv, download caches and development dependencies stay in build stages. Optional verification: `docker build -f services/kgu-auth/Dockerfile --target test -t kctf-auth-test .`, then `docker run --rm --network none kctf-auth-test`. The pinned upstream tests contain outdated module names and response copy; those literals are adapted inside the test image only, retaining production source and all status, session and parser assertions.
+
+The migration image uses the Dockerfile's `migrate` target and the separate lockfile in `services/migrate/`. It contains Prisma, the generated client, migrations and seed dependencies; it does not build Next.js or include web build output and npm's download cache. When updating Prisma or the seed's dependencies, update the migration manifest and lockfile too, keeping Prisma CLI and client versions aligned.
+
+The Docker build retains Next.js compiler caches at `/app/.next/cache` in a BuildKit cache mount. Later builds on the same builder reuse the cache after source changes; no extra deploy flags are needed. Caches are separated by target architecture and shared access is locked during compilation. The first build starts with an empty cache, and removing the builder cache makes a later build cold again. The mount is not included in the final image. Host `.next/` output, including caches, is excluded from Git and the Docker build context.
+
+Review changes and database migrations, take a current PostgreSQL backup, then run `./scripts/deploy-prod.sh` on the approved revision. It builds the app, instancer, school API, migration and gateway images concurrently. After all builds succeed, one container runs `prisma migrate deploy` followed by `prisma db seed`, then PostgreSQL, instancer, school API and app start. Each stage prints its elapsed time in `[deploy]` logs; build or migration failures prevent service startup. It does **not** create or update the bundled Caddy container. Check the service state and health endpoint afterward:
 
 ```bash
 docker compose --env-file .env.prod.local -f docker-compose.prod.yml ps

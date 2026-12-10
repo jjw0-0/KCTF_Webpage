@@ -63,7 +63,8 @@ services:
 
   kgu-auth:
     build:
-      context: ./kgu-openapi
+      context: .
+      dockerfile: services/kgu-auth/Dockerfile
     restart: unless-stopped
     command: ["python", "-m", "uvicorn", "kgu_openapi.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "warning"]
     environment:

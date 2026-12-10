@@ -12,7 +12,7 @@ K.knock이 코드와 로고, 글꼴, 문제 자료, 기여 코드의 공개 권�
 
 [CONTRIBUTING.md](../CONTRIBUTING.md)에 개발 확인 명령과 변경 제안 절차가 있습니다. 유지관리자는 외부 기여 수용 여부, 병합 권한, 필수 검토자, 행동 강령이나 기여자 계약의 필요성을 결정해야 합니다. 운영 비밀값, 참가자 정보, 미공개 플래그, 비공개 배포 ZIP은 공개 이슈와 PR에 올리지 않습니다.
 
-현재 [CI](../.github/workflows/ci.yml)는 PR과 `Master` 푸시에서 `checks`와 `browser` 작업을 실행합니다. 이를 실제 병합 조건으로 삼으려면 저장소 **Settings → Branches**에서 `Master` 보호 규칙을 만들고, PR 검토 및 필수 상태 검사에서 첫 실행 후 GitHub에 표시된 두 작업의 정확한 검사 이름을 선택합니다. 필요하면 직접 푸시 제한도 설정합니다. 워크플로 파일만 추가해도 병합 제한이 자동으로 생기지는 않습니다. 자세한 경로와 선택지는 [GitHub 보호 브랜치 안내](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches)에서 확인하세요.
+현재 [CI](../.github/workflows/ci.yml)는 PR과 `Master` 푸시에서 `checks`, `browser`, `school-api` 작업을 실행합니다. 이를 실제 병합 조건으로 삼으려면 저장소 **Settings → Branches**에서 `Master` 보호 규칙을 만들고, PR 검토 및 필수 상태 검사에서 첫 실행 후 GitHub에 표시된 세 작업의 정확한 검사 이름을 선택합니다. 필요하면 직접 푸시 제한도 설정합니다. 워크플로 파일만 추가해도 병합 제한이 자동으로 생기지는 않습니다. 자세한 경로와 선택지는 [GitHub 보호 브랜치 안내](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches)에서 확인하세요.
 
 ## 비공개 보안 신고 경로
 

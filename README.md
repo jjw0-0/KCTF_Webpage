@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[English](README.en.md) · [운영 가이드](docs/operations.md) · [기여 안내](CONTRIBUTING.md)
+[English](README.en.md) · [운영 가이드](docs/operations.ko.md) · [기여 안내](CONTRIBUTING.ko.md)
 
 경기대학교 정보보안 동아리 K.knock에서 운영하는 CTF 플랫폼입니다.  
 문제 관리, 개인전/팀전 점수판, 참가자별 Docker 인스턴스 배포를 지원합니다.
@@ -43,7 +43,7 @@ docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 
 ### 로컬 개발
 
-Node.js 22 LTS(22.12 이상), npm 10+, PostgreSQL이 필요합니다.  
+Node.js 24 LTS, npm 11+, PostgreSQL이 필요합니다. `.nvmrc`도 24를 지정합니다.
 `.env.example`을 `.env`로 복사해 DB 정보와 `ADMIN_STUDENT_IDS`를 맞춘 뒤 실행합니다. 학교 인증 연동은 아래 Compose 구성을 사용합니다.
 
 ```bash

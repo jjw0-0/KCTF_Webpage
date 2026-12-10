@@ -22,7 +22,7 @@ test('infers the entry service from the single administrator-supplied port', () 
   const compose = validateCompose(`
 services:
   web:
-    image: node:22-alpine
+    image: node:24-alpine
     ports: ["10008:10008"]
   redis:
     image: redis:7-alpine
@@ -37,10 +37,10 @@ test('rejects a port that does not identify exactly one Compose service', () => 
   const compose = validateCompose(`
 services:
   web:
-    image: node:22-alpine
+    image: node:24-alpine
     ports: ["8080:8080"]
   admin:
-    image: node:22-alpine
+    image: node:24-alpine
     expose: ["8080"]
 `, '/tmp/deployment');
   assert.throws(() => inferManifest(compose, '/tmp/deployment', 8080), /multiple Compose services/);
