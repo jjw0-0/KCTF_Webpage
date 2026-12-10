@@ -50,7 +50,11 @@
 
 ## 운영 환경 업데이트 및 확인
 
+첫 빌드·재빌드의 측정 조건과 결과는 [빌드 성능 검증](build-performance.ko.md)을 참고하세요.
+
 첫 빌드에서는 의존성을 내려받아야 합니다. npm과 uv 다운로드는 아키텍처별 BuildKit 캐시에 보관하고, 최종 이미지에는 포함하지 않습니다. Prisma 클라이언트 생성은 패키지·스키마가 바뀔 때만 다시 실행하며, 문서 변경은 웹 컴파일을 무효화하지 않습니다. npm 설치의 자동 audit 요청은 빌드에서 제외하고 CI의 별도 보안 검사에서 실행합니다.
+
+Next.js 빌드 작업자는 기본적으로 최대 4개이며 CPU가 적은 호스트에서는 더 적게 사용합니다. 메모리가 부족한 서버는 `.env.prod.local`에 `KCTF_BUILD_WORKERS=2`를 설정하세요. 한국어 폰트는 기존 파일·굵기·문자 범위를 그대로 `public/fonts/`에서 제공하므로 컴파일 중 Google Fonts 연결이 필요하지 않습니다. 폰트 파일명에는 내용 해시가 들어가며 장기 캐시를 사용합니다.
 
 학교 API는 원본 서브모듈을 수정하지 않고 `services/kgu-auth/Dockerfile`에서 빌드합니다. 잠금 파일의 운영 의존성과 설치된 패키지만 실행 이미지로 복사하고 uv·다운로드 캐시·개발 의존성은 제외합니다. 선택적으로 `docker build -f services/kgu-auth/Dockerfile --target test -t kctf-auth-test .`와 `docker run --rm --network none kctf-auth-test`로 확인할 수 있습니다. 현재 고정된 상류 테스트의 이전 모듈명과 응답 문구만 테스트 이미지 안에서 보정하며, 운영 소스와 상태·세션·파서 검증은 유지합니다.
 
