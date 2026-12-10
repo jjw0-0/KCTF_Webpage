@@ -134,7 +134,7 @@ test('administrator manages admission settings and decisions while anonymous and
 test('school login creates a verified-name profile, handles duplicate names and keeps credentials private', async ({ page, playwright }) => {
   await page.goto('/register');
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel('학번 또는 아이디', { exact: true }).fill('202600001');
+  await page.getByLabel('학번', { exact: true }).fill('202600001');
   await page.getByLabel('비밀번호', { exact: true }).fill('school-password-fixture');
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page).toHaveURL(/\/challenges$/);
@@ -191,7 +191,7 @@ test('automatic admission requires exact BARUN approval and shows guidance for u
     const calls: { path: string }[] = await (await fetch('http://127.0.0.1:7101/test/requests')).json();
     expect(calls.filter((call) => call.path === '/v1/students/barun/programs/15269/application')).toHaveLength(3);
     await page.goto('/login');
-    await page.getByLabel('학번 또는 아이디', { exact: true }).fill('202600005');
+    await page.getByLabel('학번', { exact: true }).fill('202600005');
     await page.getByLabel('비밀번호', { exact: true }).fill('school-password-fixture');
     await page.getByRole('button', { name: '로그인', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('참여 신청이 확인되지 않았습니다.');
