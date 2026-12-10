@@ -27,12 +27,12 @@ npm run prisma:generate
 npx prisma migrate deploy
 npm run test:e2e:seed
 npx playwright install chromium
-npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts --project=chromium
+npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts tests/e2e/challenge-hover.spec.ts --project=chromium
 npm run test:auth
 docker stop kctf-e2e-db
 ```
 
-The seed rejects other database hosts, ports, or names. The fixture administrator signs in with `e2e_admin` and `e2e-password-123`. KGU admission tests use a private school API fixture and no real school credentials. Email login is no longer supported. The API suite uses port 3100; admission tests use port 3101. CI runs both suites on Chromium. Older browser suites that assume email login are outside this CI gate. Local development and database setup are described in the [README](README.en.md). Keep migrations with schema changes and update both READMEs when public setup or behavior changes.
+The seed rejects other database hosts, ports, or names. The fixture administrator signs in with `e2e_admin` and `e2e-password-123`. KGU admission tests use a private school API fixture and no real school credentials. Email login is no longer supported. The API suite uses port 3100; admission tests use port 3101. CI runs authentication, hover and admission suites on Chromium. Older browser suites that assume email login are outside this CI gate. Local development and database setup are described in the [README](README.en.md). Keep migrations with schema changes and update both READMEs when public setup or behavior changes.
 
 The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests, dependency audits, instancer tests, a production Next.js build, the authentication API suite, and KGU/master admission tests on pull requests and pushes to `Master`. The API suite uses the built standalone server; admission tests start an isolated development server. The separate [release workflow](.github/workflows/release.yml) is manually dispatched, requires a successful `Master` push CI run for the exact revision, then publishes revision-tagged amd64/arm64 web and instancer images to GHCR. The [production deployment workflow](.github/workflows/deploy.yml) is also manually dispatched, requires the same successful CI evidence, and then performs a reviewed SSH deployment without repeating the full test suite. Maintainers must configure required reviewers in both the `release` and `production` environments to make those steps wait for approval; see [policy setup](docs/policy-setup.md) and [operations](docs/operations.md).
 

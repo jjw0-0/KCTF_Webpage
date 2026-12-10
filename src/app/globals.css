@@ -1231,8 +1231,9 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .challenge-group-title span { order: 3; padding-inline: 4px; background: #020403; color: #87988f; font: 12px var(--font-mono), monospace; }
 
 
-.challenge-stack { display: flex; min-height: 268px; align-items: center; overflow-x: auto; padding: 64px 52px 44px; scrollbar-width: none; }
-.challenge-group:has(.challenge-card-slot:only-child) .challenge-stack { min-height: 240px; padding-block: 50px 34px; }
+/* Leave room for the hover lift, perspective scale and keyboard focus ring. */
+.challenge-stack { display: flex; min-height: 268px; align-items: center; overflow-x: auto; padding: 80px 52px 44px; scrollbar-width: none; }
+.challenge-group:has(.challenge-card-slot:only-child) .challenge-stack { min-height: 240px; padding-bottom: 34px; }
 .challenge-card-slot { position: relative; z-index: calc(30 - var(--stack-index)); width: 262px; height: 170px; flex: 0 0 262px; perspective: 1400px; }
 .challenge-card-slot::before { position: absolute; inset: -42px -12px -36px; content: ""; }
 .challenge-card-slot + .challenge-card-slot { margin-left: -20px; }
@@ -1371,7 +1372,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   .challenge-card-slot::before { display: none; }
   .challenge-card-slot + .challenge-card-slot { margin-top: 0; margin-left: 0; }
   .stacked-card { position: relative; inset: auto; width: 100%; height: auto; }
-  .stacked-card-surface { position: relative; inset: auto; width: 100%; min-width: 0; height: auto; min-height: 112px; gap: 14px; padding: 16px 18px 16px 24px; transform: none; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+  .stacked-card-surface { position: relative; inset: auto; width: 100%; min-width: 0; height: auto; min-height: 112px; gap: 14px; padding: 16px 18px 16px 24px; transform: none; box-shadow: 0 4px 16px rgba(0,0,0,.18); transition: border-color .3s, box-shadow .55s, opacity .35s; }
   .stacked-card-surface::after { top: 18px; left: 12px; height: 22px; }
   .stacked-card strong { font-size: 18px; line-height: 1.3; }
   .stacked-card:is(.is-hovered, :hover, :focus-visible) .stacked-card-surface { transform: none; box-shadow: 0 6px 20px rgba(0,0,0,.24); }
