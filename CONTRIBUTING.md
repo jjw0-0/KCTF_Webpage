@@ -4,7 +4,7 @@ Issues and pull requests are welcome. Describe the behavior you want to change, 
 
 ## Development checks
 
-Use Node.js 22 LTS (22.12 or later) and npm 10+. After `npm ci`, run the checks relevant to your change:
+Use Node.js 24 LTS and npm 11+. CI reads `.nvmrc`; Docker images and package engines also target Node.js 24. After `npm ci`, run the checks relevant to your change:
 
 ```bash
 npm run prisma:generate
@@ -13,6 +13,8 @@ npm run type-check
 npm test
 npm run build
 npm audit --omit=dev --audit-level=moderate
+npm --prefix services/migrate ci --omit=dev
+npm --prefix services/migrate audit --omit=dev --audit-level=moderate
 npm --prefix services/instancer ci
 npm --prefix services/instancer test
 npm --prefix services/instancer audit --omit=dev --audit-level=moderate
@@ -33,6 +35,8 @@ docker stop kctf-e2e-db
 ```
 
 The seed rejects other database hosts, ports, or names. The fixture administrator signs in with `e2e_admin` and `e2e-password-123`. KGU admission tests use a private school API fixture and no real school credentials. Email login is no longer supported. The API suite uses port 3100; admission tests use port 3101. CI runs authentication, hover and admission suites on Chromium. Older browser suites that assume email login are outside this CI gate. Local development and database setup are described in the [README](README.en.md). Keep migrations with schema changes and update both READMEs when public setup or behavior changes.
+
+The `school-api` CI job builds and tests the pinned Python service in isolated containers, including a runtime import check with production permissions. It initializes the pinned submodule and does not modify upstream production source. See [operations](docs/operations.md) for the test-only compatibility adapter.
 
 The [CI workflow](.github/workflows/ci.yml) runs lint, types, unit tests, dependency audits, instancer tests, a production Next.js build, the authentication API suite, and KGU/master admission tests on pull requests and pushes to `Master`. The API suite uses the built standalone server; admission tests start an isolated development server. The separate [release workflow](.github/workflows/release.yml) is manually dispatched, requires a successful `Master` push CI run for the exact revision, then publishes revision-tagged amd64/arm64 web and instancer images to GHCR. The [production deployment workflow](.github/workflows/deploy.yml) is also manually dispatched, requires the same successful CI evidence, and then performs a reviewed SSH deployment without repeating the full test suite. Maintainers must configure required reviewers in both the `release` and `production` environments to make those steps wait for approval; see [policy setup](docs/policy-setup.md) and [operations](docs/operations.md).
 

@@ -43,7 +43,7 @@ docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 
 ### Local development
 
-Requires Node.js 22 LTS (22.12+), npm 10+, and PostgreSQL.
+Requires Node.js 24 LTS, npm 11+, and PostgreSQL. `.nvmrc` also selects Node.js 24.
 Copy `.env.example` to `.env`, configure your DB settings and `ADMIN_STUDENT_IDS`, and run. School authentication uses the Compose stack below.
 
 ```bash

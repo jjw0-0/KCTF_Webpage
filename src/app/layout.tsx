@@ -5,11 +5,11 @@
  */
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Nanum_Gothic_Coding, Noto_Sans_KR } from 'next/font/google';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import NetworkBackground from '@/components/NetworkBackground';
 import ScrollToTop from '@/components/ScrollToTop';
+import './korean-fonts.css';
 import './globals.css';
 
 const themeScript = `
@@ -22,19 +22,6 @@ const themeScript = `
     document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
 `;
-
-const korean = Noto_Sans_KR({
-  display: 'swap',
-  variable: '--font-korean',
-  preload: false,
-});
-
-const koreanMono = Nanum_Gothic_Coding({
-  weight: ['400', '700'],
-  display: 'swap',
-  variable: '--font-korean-mono',
-  preload: false,
-});
 
 export const metadata: Metadata = {
   title: {
@@ -54,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} ${korean.variable} ${koreanMono.variable} antialiased`}>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
         <div className="app-shell">
           <ScrollToTop />
           <NetworkBackground />
