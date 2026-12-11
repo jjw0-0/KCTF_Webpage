@@ -17,5 +17,7 @@ export const proxy = auth((request) => {
 });
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpe?g|gif|svg|webp|woff2?)$).*)'],
+  // These upload routes independently verify administrator permissions and bound the body.
+  // Bypass Proxy's separate 10 MiB request-body buffering limit for multipart uploads.
+  matcher: ['/((?!api/admin/challenge-images(?:/|$)|api/admin/challenges/[^/]+/(?:file|deployment)(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpe?g|gif|svg|webp|woff2?)$).*)'],
 };

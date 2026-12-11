@@ -223,6 +223,7 @@ model CTF {
 
   // Relations
   challenges Challenge[]
+  challengeImages ChallengeImage[]
   categories Category[]
   teams      Team[]
 
@@ -302,6 +303,20 @@ model Challenge {
 
   @@index([ctfId, categoryId, isVisible])
   @@map("challenges")
+}
+
+// Images can be uploaded while a problem is still being written. Access is
+// restricted to administrators until the image is referenced by a visible problem.
+model ChallengeImage {
+  id          String   @id @default(uuid())
+  ctfId       String
+  mimeType    String
+  data        Bytes
+  createdAt   DateTime @default(now())
+  ctf         CTF      @relation(fields: [ctfId], references: [id], onDelete: Cascade)
+
+  @@index([ctfId])
+  @@map("challenge_images")
 }
 
 model Submission {

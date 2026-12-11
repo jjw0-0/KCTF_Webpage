@@ -8,6 +8,7 @@ import { AdminChallenge } from '@/lib/challenges';
 import { Category } from '@/lib/platform-data';
 import { getCategoryAddressValue, getCategoryHref } from '@/lib/category-address';
 import ChallengeDescription from '@/components/ChallengeDescription';
+import MarkdownImageEditor from '@/components/MarkdownImageEditor';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
@@ -107,6 +108,7 @@ export default function AdminDashboard({
   initialUsers,
   initialRegistration,
   currentAdminId,
+  challengeFileLimitMiB,
 }: {
   initialCategories: Category[];
   initialChallenges: AdminChallenge[];
@@ -115,6 +117,7 @@ export default function AdminDashboard({
   initialUsers: Users;
   initialRegistration: AdminRegistrationPayload;
   currentAdminId: string;
+  challengeFileLimitMiB: number;
 }) {
   const [categories, setCategories] = useState(initialCategories);
   const [challenges, setChallenges] = useState(initialChallenges);
@@ -126,6 +129,7 @@ export default function AdminDashboard({
   const [noticeTone, setNoticeTone] = useState<'neutral' | 'error'>('neutral');
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [isChallengeEditorOpen, setIsChallengeEditorOpen] = useState(false);
   const [editingChallengeId, setEditingChallengeId] = useState<string | null>(null);
   const [challengeForm, setChallengeForm] = useState<ChallengeForm>(() => emptyChallenge(initialCategories[0]?.id));
@@ -426,6 +430,7 @@ export default function AdminDashboard({
 
   const saveChallenge = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isUploadingImages) return;
     if (challengeForm.usesVm && !deploymentFile && !editingChallenge?.deploymentName) {
       setNotice('Instance를 사용하려면 Deploy ZIP을 선택해 주세요.', 'error');
       return;
@@ -812,11 +817,11 @@ export default function AdminDashboard({
               <div className="challenge-file-grid wide">
                 <label className="admin-file-field">
                   <span className="field-label-row">
-                    <strong>Public ZIP</strong>
-                    <small>선택 사항 · 최대 10MB</small>
+                    <strong>Public File</strong>
+                    <small>선택 사항 · 최대 {challengeFileLimitMiB}MiB · 모든 파일 형식</small>
                   </span>
                   <span className="file-picker">
-                    <input name="challengeFile" type="file" accept=".zip,application/zip" onChange={(event) => setChallengeFile(event.target.files?.[0] ?? null)} />
+                    <input name="challengeFile" type="file" onChange={(event) => setChallengeFile(event.target.files?.[0] ?? null)} />
                     <span>{challengeFile?.name || editingChallenge?.attachmentName || '파일 선택'}</span>
                     <em>찾아보기</em>
                   </span>
@@ -951,15 +956,15 @@ export default function AdminDashboard({
                 })()}
               </div>
 
-              <label className="wide">
-                <span className="field-label-row">
-                  <strong>문제 설명 · Markdown</strong>
-                  <small id="description-help">Markdown 지원 · 이미지 <code>![설명](URL)</code> · 영상 <code>[제목](URL)</code></small>
-                </span>
-                <textarea name="description" autoComplete="off" required maxLength={10000} rows={8} placeholder="문제 배경, 접속 안내, 힌트 등을 Markdown 형식으로 작성하세요." value={challengeForm.description} onChange={(event) => setChallengeForm({ ...challengeForm, description: event.target.value })} aria-describedby="description-help" />
-              </label>
+              <MarkdownImageEditor
+                key={editingChallengeId ?? 'new'}
+                value={challengeForm.description}
+                onChange={(description) => setChallengeForm((current) => ({ ...current, description }))}
+                onBusyChange={setIsUploadingImages}
+                disabled={isSaving}
+              />
                   {challengeForm.description && <details className="wide description-preview"><summary><span>문제 설명 미리보기</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></summary><ChallengeDescription content={challengeForm.description} /></details>}
-                  <div className="challenge-form-actions"><p className={`admin-notice ${noticeTone}`} aria-live="polite">{notice || (isChallengeDirty ? '저장되지 않은 변경사항이 있습니다.' : '')}</p><div><button type="button" className="button button-ghost" onClick={() => void closeChallengeEditor()}>취소</button><button className="button button-primary" disabled={isSaving}>{isSaving ? '저장 중…' : editingChallengeId ? '문제 저장' : '문제 만들기'}</button></div></div>
+                  <div className="challenge-form-actions"><p className={`admin-notice ${noticeTone}`} aria-live="polite">{notice || (isChallengeDirty ? '저장되지 않은 변경사항이 있습니다.' : '')}</p><div><button type="button" className="button button-ghost" onClick={() => void closeChallengeEditor()}>취소</button><button className="button button-primary" disabled={isSaving || isUploadingImages}>{isSaving ? '저장 중…' : editingChallengeId ? '문제 저장' : '문제 만들기'}</button></div></div>
                 </form>
               </div>
             )}

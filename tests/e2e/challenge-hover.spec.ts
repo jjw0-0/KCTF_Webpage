@@ -66,3 +66,21 @@ for (const count of [1, 3]) {
     }
   });
 }
+
+test('ten problems wrap without horizontal clipping', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setContent(`<main class="challenge-main"><div class="challenge-groups"><section class="challenge-group"><div class="challenge-stack" style="--category-accent: #4de0a7">${Array.from({ length: 10 }, (_, index) => `<div class="challenge-card-slot" style="--stack-index: ${index}; --stack-step: 0"><button class="stacked-card"><span class="stacked-card-surface"><strong>Problem ${index + 1}</strong></span></button></div>`).join('')}</div></section></div></main>`);
+  await page.addStyleTag({ content: stylesheet });
+  for (const width of [1440, 1024, 681, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.locator('.challenge-stack').evaluate((stack) => {
+      const bounds = stack.getBoundingClientRect();
+      const cards = [...stack.querySelectorAll('.stacked-card-surface')].map((card) => card.getBoundingClientRect());
+      return { allInside: cards.every((r) => r.left >= bounds.left - 1 && r.right <= bounds.right + 1), rows: new Set(cards.map((r) => Math.round(r.top))).size };
+    });
+    expect(layout.allInside, `${width}px card width`).toBe(true);
+    expect(layout.rows).toBeGreaterThan(1);
+    await page.locator('.stacked-card').last().scrollIntoViewIfNeeded();
+    await expect(page.locator('.stacked-card').last()).toBeInViewport();
+  }
+});

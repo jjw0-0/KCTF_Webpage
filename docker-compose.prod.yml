@@ -30,6 +30,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      KCTF_MAX_CHALLENGE_FILE_MIB: ${KCTF_MAX_CHALLENGE_FILE_MIB:-100}
       ADMIN_STUDENT_IDS: ${ADMIN_STUDENT_IDS:-}
       KGU_API_URL: http://kgu-auth:8000
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
