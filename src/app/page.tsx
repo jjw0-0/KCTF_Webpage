@@ -8,7 +8,13 @@ import { getCategories } from '@/lib/categories';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [session, allCategories] = await Promise.all([auth(), getCategories()]);
+  const [session, allCategories] = await Promise.all([
+    auth(),
+    getCategories({ fallback: false }).catch((error) => {
+      console.error('Unable to load homepage categories from PostgreSQL.', error);
+      return [];
+    }),
+  ]);
   const categories = allCategories.filter((category) => category.visible);
   const isAuthenticated = Boolean(session?.user?.id);
 
@@ -46,10 +52,11 @@ export default async function HomePage() {
               <h2>category</h2>
               <div>
                 {categories.map((category) => (
-                  <span key={category.id}>
-                    {category.shortName.toLowerCase()}
+                  <span key={category.id} title={category.name}>
+                    {category.name}
                   </span>
                 ))}
+                {categories.length === 0 && <p>등록된 카테고리가 없습니다.</p>}
               </div>
             </div>
           </div>

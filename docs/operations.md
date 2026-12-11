@@ -50,6 +50,14 @@ The app binds to `127.0.0.1:${KCTF_HOST_PORT:-3333}`. Configure either [host Cad
 
 ## Updating and checking production
 
+Categories use one `name` for the homepage, challenge filters/cards and administrator logs. The abbreviation field and controls have been removed. Apply the included migration removing the old `shortName` column before starting the updated app; existing category names and challenge relations are preserved. The deploy script applies this migration automatically. Restoring an older application revision also requires accounting for this column change.
+
+Categories retain independent UUIDs for filtering and challenge relations. URLs use the administrator's optional `내부 값` (`internalValue`) when set, otherwise the UUID: `/challenges?category=web-security` or `/challenges?category=<UUID>`. Names never generate addresses automatically. UUID and legacy URLs redirect to the currently configured address.
+
+The internal-value edit field always starts blank. Missing, empty or whitespace-only input preserves the existing setting; new categories with no setting use their UUID. Only nonblank input changes the value. The API accepts 1–64 lowercase ASCII letters, digits, hyphens and underscores, starting and ending with a letter or digit. It rejects `all`, UUID-shaped values, duplicate assignments and collisions with another category's legacy address. A database unique index also prevents concurrent duplicate assignments within a season. Changing this value never changes the category UUID or challenge relations.
+
+The included ID migration preserves challenge relations through the existing `ON UPDATE CASCADE` foreign key. Older name-based addresses remain in a compatibility-only `legacySlug`; new user-created categories receive no legacy slug. A separate migration adds the optional `internalValue` column, leaving existing categories unset.
+
 Cold builds still download dependencies. npm and uv downloads use architecture-specific BuildKit cache mounts, excluded from runtime images. Prisma generation reruns only when its packages or schema change; documentation changes do not invalidate web compilation. npm's automatic audit request is omitted from image builds; CI runs separate security checks.
 
 Next.js uses at most four build workers by default, with fewer on smaller hosts. Set `KCTF_BUILD_WORKERS=2` in `.env.prod.local` on memory-constrained servers. Korean fonts retain the original files, weights and Unicode ranges under `public/fonts/`, so compilation no longer needs Google Fonts access. Content-hashed font filenames support long-lived browser caching.

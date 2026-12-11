@@ -29,12 +29,12 @@ npm run prisma:generate
 npx prisma migrate deploy
 npm run test:e2e:seed
 npx playwright install chromium
-npx playwright test tests/e2e/auth-api.spec.ts
+npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts tests/e2e/challenge-hover.spec.ts --project=chromium
 npm run test:auth
 docker stop kctf-e2e-db
 ```
 
-시드는 다른 데이터베이스 호스트·포트·이름을 거부합니다. 테스트 관리자는 `e2e_admin`과 `e2e-password-123`으로 로그인합니다. KGU 가입 테스트는 실제 학교 계정 대신 학교 API 대체 서비스를 사용합니다. 이메일 로그인은 지원하지 않습니다. API 테스트는 3100 포트, 가입 테스트는 3101 포트를 사용합니다. CI는 Chromium에서 두 테스트 모음을 실행합니다. 이메일 로그인을 가정하는 이전 브라우저 테스트는 현재 CI 대상에서 제외되어 있습니다. 스키마 변경 시 마이그레이션을 포함하고 공개 설정·동작 변경 시 두 README를 갱신하세요.
+시드는 다른 데이터베이스 호스트·포트·이름을 거부합니다. 테스트 관리자는 `e2e_admin`과 `e2e-password-123`으로 로그인합니다. KGU 가입 테스트는 실제 학교 계정 대신 학교 API 대체 서비스를 사용합니다. 이메일 로그인은 지원하지 않습니다. API 테스트는 3100 포트, 가입 테스트는 3101 포트를 사용합니다. CI는 Chromium에서 인증·hover·가입 테스트를 실행합니다. 이메일 로그인을 가정하는 이전 브라우저 테스트는 현재 CI 대상에서 제외되어 있습니다. 스키마 변경 시 마이그레이션을 포함하고 공개 설정·동작 변경 시 두 README를 갱신하세요.
 
 `school-api` CI 작업은 고정된 서브모듈을 초기화하고 Python 서비스를 격리 컨테이너에서 빌드·테스트하며, 운영 권한 조건으로 실행 패키지를 확인합니다. 상류 운영 소스는 수정하지 않습니다. 테스트 전용 호환 보정은 [운영 문서](docs/operations.ko.md)를 참고하세요.
 

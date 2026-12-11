@@ -21,8 +21,8 @@ try {
   });
 
   for (const category of [
-    { id: 'e2e-web', name: 'Web', slug: 'web', shortName: 'WEB', sortOrder: 1 },
-    { id: 'e2e-pwn', name: 'Pwnable', slug: 'pwn', shortName: 'PWN', sortOrder: 2 },
+    { id: 'f3354d2c-901e-4253-b59e-5121d543a001', name: 'Web', legacySlug: 'web', sortOrder: 1 },
+    { id: 'f3354d2c-901e-4253-b59e-5121d543a002', name: 'Pwnable', legacySlug: 'pwn', sortOrder: 2 },
   ]) {
     await prisma.category.upsert({
       where: { id: category.id },
@@ -33,14 +33,14 @@ try {
 
   for (const challenge of [
     {
-      id: 'e2e-markdown', title: 'Markdown Signal', categoryId: 'e2e-web', points: 100,
+      id: 'e2e-markdown', title: 'Markdown Signal', categoryId: 'f3354d2c-901e-4253-b59e-5121d543a001', points: 100,
       summary: 'A concise web challenge.',
       description: '# Signal\n\nRead the **response headers** to find the flag.\n\n- Inspect the request\n- Compare the cache',
       connectionType: 'HTTP' as const, connectionUrl: 'https://example.com/challenge', flag: 'KCTF{e2e_signal}',
       isVisible: true,
     },
     {
-      id: 'e2e-tcp', title: 'Socket Relay', categoryId: 'e2e-pwn', points: 200,
+      id: 'e2e-tcp', title: 'Socket Relay', categoryId: 'f3354d2c-901e-4253-b59e-5121d543a002', points: 200,
       summary: 'Connect to the relay.',
       description: '# Relay\n\nThe service speaks a line protocol. Send `HELLO` first, then read the response.\n\n'
         + Array.from({ length: 20 }, (_, index) => `## Stage ${index + 1}\n\nInspect the request and keep the connection open until the next response arrives.`).join('\n\n')
@@ -49,7 +49,7 @@ try {
       isVisible: true,
     },
     {
-      id: 'e2e-instance', title: 'HTTP Workshop', categoryId: 'e2e-web', points: 150,
+      id: 'e2e-instance', title: 'HTTP Workshop', categoryId: 'f3354d2c-901e-4253-b59e-5121d543a001', points: 150,
       summary: 'Start the isolated HTTP service.',
       description: '# Workshop\n\nOpen the isolated service and inspect its response.\n\n'
         + Array.from({ length: 14 }, (_, index) => `## Check ${index + 1}\n\nFollow the response chain and compare each header before submitting the flag.`).join('\n\n'),
@@ -59,7 +59,7 @@ try {
       isVisible: true,
     },
     {
-      id: 'e2e-failed-deployment', title: 'Failed Deployment Fixture', categoryId: 'e2e-web', points: 50,
+      id: 'e2e-failed-deployment', title: 'Failed Deployment Fixture', categoryId: 'f3354d2c-901e-4253-b59e-5121d543a001', points: 50,
       summary: 'Administrator-only deployment failure fixture.',
       description: 'This hidden challenge verifies complete deployment error disclosure.',
       connectionType: 'HTTP' as const, connectionUrl: null, flag: 'KCTF{e2e_hidden}',

@@ -96,11 +96,9 @@ export async function POST(request: NextRequest) {
     for (const category of defaultCategories) {
       await tx.category.create({
         data: {
-          id: `${ctf.id}-${category.id}`,
           ctfId: ctf.id,
           name: category.name,
-          slug: category.slug,
-          shortName: category.shortName,
+          legacySlug: category.key,
           description: category.description,
           accentColor: category.color,
           sortOrder: category.order,

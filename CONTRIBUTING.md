@@ -29,12 +29,12 @@ npm run prisma:generate
 npx prisma migrate deploy
 npm run test:e2e:seed
 npx playwright install chromium
-npx playwright test tests/e2e/auth-api.spec.ts
+npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts tests/e2e/challenge-hover.spec.ts --project=chromium
 npm run test:auth
 docker stop kctf-e2e-db
 ```
 
-The seed rejects other database hosts, ports, or names. The fixture administrator signs in with `e2e_admin` and `e2e-password-123`. KGU admission tests use a private school API fixture and no real school credentials. Email login is no longer supported. The API suite uses port 3100; admission tests use port 3101. CI runs both suites on Chromium. Older browser suites that assume email login are outside this CI gate. Local development and database setup are described in the [README](README.en.md). Keep migrations with schema changes and update both READMEs when public setup or behavior changes.
+The seed rejects other database hosts, ports, or names. The fixture administrator signs in with `e2e_admin` and `e2e-password-123`. KGU admission tests use a private school API fixture and no real school credentials. Email login is no longer supported. The API suite uses port 3100; admission tests use port 3101. CI runs authentication, hover and admission suites on Chromium. Older browser suites that assume email login are outside this CI gate. Local development and database setup are described in the [README](README.en.md). Keep migrations with schema changes and update both READMEs when public setup or behavior changes.
 
 The `school-api` CI job builds and tests the pinned Python service in isolated containers, including a runtime import check with production permissions. It initializes the pinned submodule and does not modify upstream production source. See [operations](docs/operations.md) for the test-only compatibility adapter.
 

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import { prisma } from '@/lib/prisma';
 import { fetchLeaderboardForCtf, getChallenges } from '@/lib/challenges';
+import { getCategories } from '@/lib/categories';
 import { formatEventDate } from '@/lib/ctf-schedule';
 
 export const dynamic = 'force-dynamic';
@@ -33,10 +34,12 @@ export default async function ArchiveDetailPage({ params, searchParams }: Archiv
   });
   if (!ctf || ctf.status === 'DRAFT' || ctf.status === 'SCHEDULED') notFound();
 
-  const [challenges, leaderboard] = await Promise.all([
+  const [challenges, leaderboard, categories] = await Promise.all([
     getChallenges(undefined, ctf.id),
     fetchLeaderboardForCtf(ctf.id),
+    getCategories({ ctfId: ctf.id, fallback: false }),
   ]);
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
   const period = ctf.startTime && ctf.endTime
     ? `${formatEventDate(ctf.startTime)} — ${formatEventDate(ctf.endTime)}`
@@ -108,7 +111,7 @@ export default async function ArchiveDetailPage({ params, searchParams }: Archiv
             </div>
             {challenges.map((challenge) => (
               <div key={challenge.id} className="archive-row is-challs">
-                <span className="archive-row-year">{challenge.category.toUpperCase()}</span>
+                <span className="archive-row-year">{categoryNames.get(challenge.categoryId)}</span>
                 <span className="archive-row-title">
                   <strong>{challenge.title}</strong>
                   {challenge.summary && <small>{challenge.summary}</small>}
