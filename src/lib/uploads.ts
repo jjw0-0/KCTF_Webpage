@@ -1,6 +1,14 @@
 // Checked
 export const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
-export const MAX_CHALLENGE_FILE_BYTES = 10 * 1024 * 1024;
+const MIB = 1024 * 1024;
+
+export function challengeFileLimitMiB(value = process.env.KCTF_MAX_CHALLENGE_FILE_MIB): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 256 ? parsed : 100;
+}
+
+export const MAX_CHALLENGE_FILE_BYTES = challengeFileLimitMiB() * MIB;
+export const MAX_CHALLENGE_IMAGE_BYTES = 10 * MIB;
 export const MAX_DEPLOYMENT_FILE_BYTES = 50 * 1024 * 1024;
 
 const AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -24,6 +32,22 @@ export function decodeAvatarDataUrl(value: string) {
 export function safeDownloadName(name: string) {
   const cleaned = name.replace(/[\r\n\\/\0]/g, '_').trim();
   return cleaned.slice(0, 180) || 'challenge-file';
+}
+
+export function downloadContentDisposition(filename: string) {
+  const name = Buffer.from(safeDownloadName(filename), 'utf8').toString('utf8');
+  const fallback = name.replace(/[^\x20-\x7e]|["\\]/g, '_');
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, (char) =>
+    '%' + char.charCodeAt(0).toString(16).toUpperCase());
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+}
+
+export function challengeImageMimeType(bytes: Uint8Array): string | undefined {
+  if (bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((byte, i) => bytes[i] === byte)) return 'image/png';
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'image/jpeg';
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP') return 'image/webp';
+  if (bytes.length >= 6 && ['GIF87a', 'GIF89a'].includes(String.fromCharCode(...bytes.slice(0, 6)))) return 'image/gif';
+  return undefined;
 }
 
 export function isZipArchive(bytes: Uint8Array, name: string) {

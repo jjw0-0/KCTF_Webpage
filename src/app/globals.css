@@ -1232,11 +1232,11 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 
 
 /* Leave room for the hover lift, perspective scale and keyboard focus ring. */
-.challenge-stack { display: flex; min-height: 268px; align-items: center; overflow-x: auto; padding: 80px 52px 44px; scrollbar-width: none; }
+.challenge-stack { display: flex; min-width: 0; min-height: 268px; flex-wrap: wrap; align-items: center; column-gap: 28px; row-gap: 110px; overflow: visible; padding: 80px 52px 44px; }
 .challenge-group:has(.challenge-card-slot:only-child) .challenge-stack { min-height: 240px; padding-bottom: 34px; }
 .challenge-card-slot { position: relative; z-index: calc(30 - var(--stack-index)); width: 262px; height: 170px; flex: 0 0 262px; perspective: 1400px; }
 .challenge-card-slot::before { position: absolute; inset: -42px -12px -36px; content: ""; }
-.challenge-card-slot + .challenge-card-slot { margin-left: -20px; }
+.challenge-card-slot + .challenge-card-slot { margin-left: 0; }
 .challenge-card-slot.is-active, .challenge-card-slot:focus-within { z-index: 40; }
 .challenge-card-slot:has(~ .is-active) { --card-shift: -24px; }
 .challenge-card-slot.is-active ~ .challenge-card-slot { --card-shift: 24px; }
@@ -1366,7 +1366,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   .challenge-groups { gap: 36px; padding-inline: 0; }
   .challenge-tools .category-tabs { width: 100%; flex-wrap: nowrap; padding-right: 24px; mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%); }
   .challenge-progress { padding-left: 8px; font-size: 9px; }
-  .challenge-stack { min-height: 0; align-items: stretch; flex-direction: column; gap: 12px; overflow: visible; padding: 16px 0 8px; }
+  .challenge-stack { min-height: 0; align-items: stretch; flex-direction: column; flex-wrap: nowrap; gap: 12px; overflow: visible; padding: 16px 0 8px; }
   .challenge-group:has(.challenge-card-slot:only-child) .challenge-stack { min-height: 0; padding-block: 16px 8px; }
   .challenge-card-slot { width: 100%; height: auto; flex-basis: auto; perspective: none; }
   .challenge-card-slot::before { display: none; }
@@ -1768,3 +1768,10 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   .flag-form button:disabled { background: #a4ada9; color: #3c4541; }
   &.challenge-opening::view-transition-image-pair(challenge-panel) { background: var(--panel); box-shadow: 0 24px 64px rgba(20, 26, 23, .22); }
 }
+
+/* Inline Markdown image uploads */
+.markdown-image-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.markdown-image-toolbar small { color: var(--text-secondary); }
+.markdown-image-toolbar button { min-height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; color: var(--green); }
+.markdown-image-toolbar button:disabled { opacity: .5; cursor: not-allowed; }
+.markdown-image-editor.is-dragging textarea { outline: 2px dashed var(--green); outline-offset: 2px; }

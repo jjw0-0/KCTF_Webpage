@@ -7,7 +7,7 @@ import { resolveOwner } from '@/lib/ownership';
 import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { prisma } from '@/lib/prisma';
-import { safeDownloadName } from '@/lib/uploads';
+import { downloadContentDisposition, safeDownloadName } from '@/lib/uploads';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -110,7 +110,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     headers: {
       'Content-Type': 'application/octet-stream',
       'Content-Length': String(challenge.attachmentSize ?? body.byteLength),
-      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Content-Disposition': downloadContentDisposition(filename),
       'Cache-Control': 'private, max-age=60',
       'X-Content-Type-Options': 'nosniff',
     },
