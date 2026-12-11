@@ -2,9 +2,11 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import type { AdminLogsPayload } from '@/lib/admin-logs';
 import { AdminChallenge } from '@/lib/challenges';
 import { Category } from '@/lib/platform-data';
+import { getCategoryAddressValue, getCategoryHref } from '@/lib/category-address';
 import ChallengeDescription from '@/components/ChallengeDescription';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
@@ -118,7 +120,8 @@ export default function AdminDashboard({
   const [challenges, setChallenges] = useState(initialChallenges);
   const [activeNav, setActiveNav] = useState<NavItem>('challenges');
   const [newCategory, setNewCategory] = useState('');
-  const [newCategorySlug, setNewCategorySlug] = useState('');
+  const [newCategoryInternalValue, setNewCategoryInternalValue] = useState('');
+  const [internalValueDrafts, setInternalValueDrafts] = useState<Record<string, string>>({});
   const [notice, setNoticeMessage] = useState('');
   const [noticeTone, setNoticeTone] = useState<'neutral' | 'error'>('neutral');
   const [isDirty, setIsDirty] = useState(false);
@@ -149,7 +152,7 @@ export default function AdminDashboard({
   };
 
   const challengeCountByCategory = useMemo(() => new Map(categories.map((category) => [
-    category.slug,
+    category.id,
     challenges.filter((challenge) => challenge.categoryId === category.id).length,
   ])), [categories, challenges]);
   const editingChallenge = challenges.find((challenge) => challenge.id === editingChallengeId);
@@ -202,13 +205,16 @@ export default function AdminDashboard({
       const response = await fetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newCategory, slug: newCategorySlug.trim() || undefined }),
+        body: JSON.stringify({
+          name: newCategory,
+          internalValue: newCategoryInternalValue.trim() || undefined,
+        }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '카테고리를 추가하지 못했습니다.');
       setCategories(payload.categories);
       setNewCategory('');
-      setNewCategorySlug('');
+      setNewCategoryInternalValue('');
       setIsDirty(false);
       setNotice('새 카테고리가 참가자 화면에 반영되었습니다.');
     } catch (error) {
@@ -223,7 +229,7 @@ export default function AdminDashboard({
       setNotice('카테고리 편집 내용을 먼저 저장한 뒤 삭제해 주세요.');
       return;
     }
-    if ((challengeCountByCategory.get(category.slug) ?? 0) > 0) {
+    if ((challengeCountByCategory.get(category.id) ?? 0) > 0) {
       setNotice('문제가 연결된 카테고리는 삭제할 수 없습니다. 먼저 문제를 이동해 주세요.');
       return;
     }
@@ -244,16 +250,26 @@ export default function AdminDashboard({
   };
 
   const saveCategories = async () => {
+    if (categories.some((category) => !category.name.trim() || category.name.trim().length > 40)) {
+      setNotice('카테고리 이름은 1~40자로 입력해 주세요.', 'error');
+      return;
+    }
     setIsSaving(true);
     try {
       const response = await fetch('/api/categories', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ categories }),
+        body: JSON.stringify({
+          categories: categories.map((category) => ({
+            ...category,
+            internalValue: internalValueDrafts[category.id]?.trim() || undefined,
+          })),
+        }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '변경사항을 저장하지 못했습니다.');
       setCategories(payload.categories);
+      setInternalValueDrafts({});
       setIsDirty(false);
       setNotice('변경사항이 모든 참가자 화면에 반영되었습니다.');
     } catch (error) {
@@ -647,20 +663,21 @@ export default function AdminDashboard({
 
         {activeNav === 'categories' && (
           <section className="admin-panel">
-            <div className="admin-panel-heading">
+            <div className="admin-panel-heading category-panel-heading">
               <div><h3>카테고리</h3></div>
               <form onSubmit={(event) => { event.preventDefault(); void addCategory(); }} className="add-category-form">
                 <label htmlFor="new-category" className="sr-only">새 카테고리명</label>
-                <input id="new-category" name="newCategory" autoComplete="off" disabled={isSaving || isDirty} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={isDirty ? '변경사항을 먼저 저장하세요' : '카테고리 이름…'} />
-                <label htmlFor="new-category-slug" className="sr-only">새 카테고리 주소</label>
-                <input id="new-category-slug" name="newCategorySlug" autoComplete="off" disabled={isSaving || isDirty} value={newCategorySlug} onChange={(event) => setNewCategorySlug(event.target.value)} placeholder="주소 (예: web)" />
+                <input id="new-category" name="newCategory" autoComplete="off" required maxLength={40} disabled={isSaving || isDirty} value={newCategory} onChange={(event) => setNewCategory(event.target.value)} placeholder={isDirty ? '변경사항을 먼저 저장하세요' : '카테고리 이름…'} />
+                <label htmlFor="new-category-internal-value" className="sr-only">새 카테고리 내부 값</label>
+                <input id="new-category-internal-value" name="newCategoryInternalValue" autoComplete="off" maxLength={64} disabled={isSaving || isDirty} value={newCategoryInternalValue} onChange={(event) => setNewCategoryInternalValue(event.target.value)} placeholder="내부 값 (선택)" title="비워두면 UUID를 주소에 사용합니다. 영문 소문자·숫자·하이픈(-)·밑줄(_)을 사용할 수 있습니다." />
                 <button type="submit" disabled={isSaving || isDirty}>추가</button>
               </form>
             </div>
+            <p className="category-address-hint">내부 값은 주소에 표시할 값입니다. 수정 칸은 공란으로 시작하며, 비워두면 기존 설정을 유지합니다. 영문 소문자·숫자·하이픈(-)·밑줄(_)을 사용할 수 있습니다.</p>
             <p className="table-scroll-hint">표를 좌우로 밀어 공개 설정과 작업을 확인하세요.</p>
 
             <div className="category-admin-table" role="table" aria-label="카테고리 관리">
-              <div className="category-admin-row table-head" role="row"><span role="columnheader">순서</span><span role="columnheader">이름 / 주소</span><span role="columnheader">문제</span><span role="columnheader">공개</span><span role="columnheader">작업</span></div>
+              <div className="category-admin-row table-head" role="row"><span role="columnheader">순서</span><span role="columnheader">이름 / 주소</span><span role="columnheader">내부 값</span><span role="columnheader">문제</span><span role="columnheader">공개</span><span role="columnheader">작업</span></div>
               {categories.length === 0 && <p className="admin-empty-state">등록된 카테고리가 없습니다.</p>}
               {categories.map((category, index) => (
                 <div className="category-admin-row" role="row" key={category.id}>
@@ -668,8 +685,9 @@ export default function AdminDashboard({
                     <strong>{String(index + 1).padStart(2, '0')}</strong>
                     <span><button type="button" onClick={() => moveCategory(category.id, -1)} disabled={index === 0} aria-label={`${category.name} 위로 이동`}>↑</button><button type="button" onClick={() => moveCategory(category.id, 1)} disabled={index === categories.length - 1} aria-label={`${category.name} 아래로 이동`}>↓</button></span>
                   </div>
-                  <div className="category-edit-fields" role="cell"><input name={`category-${category.id}`} autoComplete="off" value={category.name} onChange={(event) => patchCategory(category.id, { name: event.target.value, shortName: event.target.value.slice(0, 8).toUpperCase() })} aria-label={`${category.name} 이름`} /><span>/{category.slug}</span></div>
-                  <span className="category-count" role="cell">{challengeCountByCategory.get(category.slug) ?? 0}</span>
+                  <div className="category-edit-fields" role="cell"><input name={`category-${category.id}`} autoComplete="off" maxLength={40} disabled={isSaving} value={category.name} onChange={(event) => patchCategory(category.id, { name: event.target.value })} aria-label={`${category.name} 이름`} /><Link href={getCategoryHref(category)} aria-label={`${category.name} 카테고리 주소`}>/{getCategoryAddressValue(category)}</Link></div>
+                  <div className="category-edit-fields" role="cell"><input name={`category-internal-value-${category.id}`} autoComplete="off" maxLength={64} disabled={isSaving} value={internalValueDrafts[category.id] ?? ''} onChange={(event) => { setInternalValueDrafts((current) => ({ ...current, [category.id]: event.target.value })); setIsDirty(true); setNotice('저장되지 않은 변경사항이 있습니다.'); }} placeholder="변경할 때만 입력" aria-label={`${category.name} 내부 값`} /></div>
+                  <span className="category-count" role="cell">{challengeCountByCategory.get(category.id) ?? 0}</span>
                   <div role="cell"><label className="visibility-toggle"><input type="checkbox" checked={category.visible} onChange={(event) => patchCategory(category.id, { visible: event.target.checked })} /><span aria-hidden="true" /><b>{category.visible ? '공개' : '숨김'}</b></label></div>
                   <div className="category-action-cell" role="cell"><button type="button" className="delete-category" onClick={() => void deleteCategory(category)} disabled={isSaving || isDirty}>삭제</button></div>
                 </div>

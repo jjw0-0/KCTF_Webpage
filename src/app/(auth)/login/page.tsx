@@ -49,8 +49,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <div className="auth-guidance">
             {barunProgramUrl && (
               <p>
-                해당 비교과 프로그램에 참가 신청 후 참여승인을 받아야 가입할 수 있습니다.{' '}
-                <a href={barunProgramUrl} target="_blank" rel="noreferrer">비교과 프로그램 확인</a>
+                <a href={barunProgramUrl} target="_blank" rel="noreferrer">비교과 프로그램</a>에 참가 신청 후 승인되어야 가입할 수 있습니다.
               </p>
             )}
             <p>학교 계정으로 로그인할 때 비밀번호는 학생 본인 인증 및 비교과 프로그램 신청 여부 확인에 사용되며 저장하지 않습니다.</p>

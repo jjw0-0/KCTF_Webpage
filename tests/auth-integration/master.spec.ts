@@ -35,7 +35,7 @@ test('one shared login form authenticates master without forwarding credentials 
   await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '마스터 로그인', exact: true })).toHaveCount(0);
   await expect(page.locator('form.auth-form')).toHaveCount(1);
-  await expect(page.getByLabel('학번 또는 아이디', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('학번', { exact: true })).toBeVisible();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

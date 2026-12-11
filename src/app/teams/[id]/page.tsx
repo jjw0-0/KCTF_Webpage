@@ -33,7 +33,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             points: true,
             solvedAt: true,
             user: { select: { id: true, username: true } },
-            challenge: { select: { title: true, category: { select: { slug: true } } } },
+            challenge: { select: { title: true, category: { select: { name: true } } } },
           },
         },
       },
@@ -91,7 +91,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             <article key={solve.id}>
               <div>
                 <strong>{solve.challenge.title}</strong>
-                <small>{solve.challenge.category.slug.toUpperCase()} · <Link href={`/users/${encodeURIComponent(solve.user.username)}`}>{solve.user.username}</Link></small>
+                <small>{solve.challenge.category.name} · <Link href={`/users/${encodeURIComponent(solve.user.username)}`}>{solve.user.username}</Link></small>
               </div>
               <b>+{solve.points}</b>
               <time dateTime={solve.solvedAt.toISOString()}>{dateFormatter.format(solve.solvedAt)}</time>

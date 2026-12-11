@@ -16,13 +16,11 @@ export async function POST(request: Request) {
   const activeCtfId = await getActiveCtfId();
   await prisma.$transaction([
     ...defaultCategories.map((category) => prisma.category.upsert({
-      where: { id: `${activeCtfId}-${category.id}` },
+      where: { ctfId_legacySlug: { ctfId: activeCtfId, legacySlug: category.key } },
       create: {
-        id: `${activeCtfId}-${category.id}`,
         ctfId: activeCtfId,
         name: category.name,
-        slug: category.slug,
-        shortName: category.shortName,
+        legacySlug: category.key,
         description: category.description,
         accentColor: category.color,
         sortOrder: category.order,
@@ -30,8 +28,6 @@ export async function POST(request: Request) {
       },
       update: {
         name: category.name,
-        slug: category.slug,
-        shortName: category.shortName,
         description: category.description,
         accentColor: category.color,
         sortOrder: category.order,
@@ -41,7 +37,10 @@ export async function POST(request: Request) {
     prisma.category.deleteMany({
       where: {
         ctfId: activeCtfId,
-        id: { notIn: defaultCategories.map((category) => `${activeCtfId}-${category.id}`) },
+        OR: [
+          { legacySlug: null },
+          { legacySlug: { notIn: defaultCategories.map((category) => category.key) } },
+        ],
         challenges: { none: {} },
       },
     }),

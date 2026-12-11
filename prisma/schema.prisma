@@ -231,11 +231,11 @@ model CTF {
 }
 
 model Category {
-  id          String   @id @default(cuid())
+  id          String   @id @default(uuid())
   ctfId       String
   name        String
-  slug        String
-  shortName   String
+  legacySlug  String?  @map("slug")
+  internalValue String?
   description String   @default("")
   accentColor String   @default("#4de0a7")
   sortOrder   Int      @default(0)
@@ -246,7 +246,8 @@ model Category {
   ctf        CTF         @relation(fields: [ctfId], references: [id], onDelete: Cascade)
   challenges Challenge[]
 
-  @@unique([ctfId, slug])
+  @@unique([ctfId, legacySlug], map: "categories_ctfId_slug_key")
+  @@unique([ctfId, internalValue])
   @@index([ctfId, sortOrder])
   @@map("categories")
 }

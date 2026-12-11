@@ -58,7 +58,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
   return (
     <form className="auth-form" onSubmit={handleSubmit} aria-busy={isSubmitting}>
       <div className="auth-field">
-        <label htmlFor="login-identity">학번 또는 아이디</label>
+        <label htmlFor="login-identity">학번</label>
         <input
           name="loginId"
           type="text"
@@ -66,7 +66,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
           required
           autoComplete="username"
           maxLength={254}
-          placeholder="학번 또는 아이디를 입력하세요"
+          placeholder="202612345"
         />
       </div>
       <div className="auth-field">

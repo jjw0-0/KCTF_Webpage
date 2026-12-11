@@ -21,7 +21,7 @@ export default async function ProfilePage() {
   const [solves, challengeCount, leaderboard, user] = await Promise.all([
     prisma.solve.findMany({
       where: { ownerKey: owner.key, challenge: { ctfId: (await getActiveCtfId()) } },
-      include: { challenge: { include: { category: { select: { slug: true } } } } },
+      include: { challenge: { include: { category: { select: { name: true } } } } },
       orderBy: { solvedAt: 'desc' },
     }),
     prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
@@ -54,7 +54,7 @@ export default async function ProfilePage() {
           <div><h2>해결한 문제</h2></div>
           {solves.length ? solves.map((solve) => (
             <article key={solve.id}>
-              <div><strong>{solve.challenge.title}</strong><small>{solve.challenge.category.slug.toUpperCase()}</small></div>
+              <div><strong>{solve.challenge.title}</strong><small>{solve.challenge.category.name}</small></div>
               <b>+{solve.points}</b>
               <time dateTime={solve.solvedAt.toISOString()}>{dateFormatter.format(solve.solvedAt)}</time>
             </article>
