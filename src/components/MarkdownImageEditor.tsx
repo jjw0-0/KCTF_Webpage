@@ -49,7 +49,7 @@ export default function MarkdownImageEditor({
         const response = await fetch('/api/admin/challenge-images', { method: 'POST', body: form, signal: abort.signal });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || '이미지 업로드에 실패했습니다.');
-        const alt = file.name.replace(/[\[\]\\\r\n]/g, '_').slice(0, 80);
+        const alt = file.name.replace(/[[\]\\\r\n]/g, '_').slice(0, 80);
         markdown += `\n![${alt}](${result.url})\n`;
       }
     } catch (cause) {
@@ -72,7 +72,7 @@ export default function MarkdownImageEditor({
   }
 
   return (
-    <div className={`wide markdown-image-editor${dragging ? ' is-dragging' : ''}`}>
+    <div className={`wide form-field markdown-image-editor${dragging ? ' is-dragging' : ''}`}>
       <label htmlFor="challenge-description" className="field-label-row">
         <strong>문제 설명 · Markdown</strong>
         <small id="description-help">이미지 첨부 · 드래그 앤 드롭 · 붙여넣기 지원</small>
