@@ -5,8 +5,9 @@ import { encode } from 'next-auth/jwt';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { MASTER_USER_ID } from '../../src/lib/master-account';
+import { testDatabaseUrl } from '../database';
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test' }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl }) });
 const masterUsername = process.env.AUTH_TEST_MASTER_USERNAME ?? 'fixture.master@example.test';
 const credentials = { username: masterUsername, password: 'master-password-fixture-123' };
 let address = 180;
@@ -134,7 +135,7 @@ test('deleted or demoted master identities lose their sessions', async ({ reques
 test('administrator seed is idempotent and cannot take over a participant nickname', async () => {
   const loginId = '__master__';
   const seed = () => promisify(execFile)(process.execPath, ['--import', 'tsx', 'prisma/seed.ts'], {
-    env: { ...process.env, DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test',
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl,
       ADMIN_STUDENT_IDS: '', ADMIN_LOGIN_ID: loginId, ADMIN_LOGIN_PASSWORD: 'seed-password-fixture-123' },
   });
   await db.user.deleteMany({ where: { username: loginId } });

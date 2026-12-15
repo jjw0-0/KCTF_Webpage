@@ -1,15 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client';
+import { testDatabaseUrl } from '../database';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
-const parsed = new URL(url);
-if (parsed.hostname !== '127.0.0.1' || parsed.port !== '5433' || parsed.pathname !== '/kctf_test') {
-  throw new Error('E2E seed only runs against the isolated local kctf_test database on port 5433');
-}
-
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl }) });
 const longDeploymentError = 'Docker image build failed: the deployment archive contains an invalid multi-stage configuration and the final runtime image could not resolve the requested entrypoint. Review the complete build output before uploading a corrected archive.';
 
 try {

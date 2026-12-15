@@ -1,7 +1,7 @@
 BEGIN;
 -- Expand first. Keep legacy binary columns until the one-time copy is verified.
 CREATE TYPE "FilePurpose" AS ENUM ('AVATAR', 'CHALLENGE_ATTACHMENT', 'CHALLENGE_DEPLOYMENT', 'MARKDOWN_IMAGE');
-ALTER TABLE users ADD COLUMN "loginId" TEXT, ADD COLUMN "avatarFileId" TEXT;
+ALTER TABLE users ADD COLUMN "avatarFileId" TEXT;
 ALTER TABLE challenges ADD COLUMN "attachmentFileId" TEXT, ADD COLUMN "deploymentFileId" TEXT;
 -- CreateTable
 CREATE TABLE "file_blobs" (
@@ -54,9 +54,6 @@ CREATE INDEX "stored_files_purpose_idx" ON "stored_files"("purpose");
 CREATE INDEX "ChallengeImage_fileId_idx" ON "ChallengeImage"("fileId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "users_loginId_key" ON "users"("loginId");
-
--- CreateIndex
 CREATE UNIQUE INDEX "users_avatarFileId_key" ON "users"("avatarFileId");
 
 -- CreateIndex
@@ -87,6 +84,4 @@ ALTER TABLE "ChallengeImage" ADD CONSTRAINT "ChallengeImage_challengeId_fkey" FO
 ALTER TABLE "ChallengeImage" ADD CONSTRAINT "ChallengeImage_fileId_fkey" FOREIGN KEY ("fileId") REFERENCES "stored_files"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 
--- Preserve the established environment master's User.id.
-UPDATE users SET "loginId"='__master__' WHERE id='kctf-env-master';
 COMMIT;

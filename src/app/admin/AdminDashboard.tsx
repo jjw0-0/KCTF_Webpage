@@ -10,6 +10,7 @@ import { getCategoryAddressValue, getCategoryHref } from '@/lib/category-address
 import MarkdownEditor, { type DraftImages } from '@/components/MarkdownEditor';
 import { referencedDraftIds } from '@/lib/markdown-images';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
+import { useHydrated } from '@/lib/use-hydrated';
 import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
 import AdminUsers from './AdminUsers';
@@ -122,6 +123,7 @@ export default function AdminDashboard({
   const [categories, setCategories] = useState(initialCategories);
   const [challenges, setChallenges] = useState(initialChallenges);
   const [activeNav, setActiveNav] = useState<NavItem>('challenges');
+  const hydrated = useHydrated();
   const [newCategory, setNewCategory] = useState('');
   const [newCategoryInternalValue, setNewCategoryInternalValue] = useState('');
   const [internalValueDrafts, setInternalValueDrafts] = useState<Record<string, string>>({});
@@ -629,12 +631,12 @@ export default function AdminDashboard({
   }, [logs.instanceLogs, logSearch]);
 
   return (
-    <main id="main-content" className="admin-main" tabIndex={-1}>
+    <main id="main-content" className="admin-main" tabIndex={-1} inert={!hydrated} aria-busy={!hydrated}>
       <aside className="admin-sidebar">
         <div><h1>Admin</h1></div>
         <nav ref={adminNavRef} aria-label="관리자 메뉴">
           {navItems.map((item) => (
-            <button type="button" key={item.id} aria-pressed={activeNav === item.id} className={activeNav === item.id ? 'active' : ''} onClick={() => void selectNav(item.id)}>
+            <button type="button" key={item.id} disabled={!hydrated} aria-pressed={activeNav === item.id} className={activeNav === item.id ? 'active' : ''} onClick={() => void selectNav(item.id)}>
               {item.label}
             </button>
           ))}
