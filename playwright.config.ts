@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { testDatabaseUrl } from './tests/database';
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const webServerCommand = process.env.PLAYWRIGHT_WEB_SERVER_COMMAND
@@ -9,9 +10,11 @@ export default defineConfig({
   testMatch: '*.spec.ts',
   fullyParallel: false,
   workers: 1,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure',
+    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
@@ -26,7 +29,9 @@ export default defineConfig({
     env: {
       NEXTAUTH_URL: `http://127.0.0.1:${port}`,
       AUTH_SECRET: 'e2e-secret-keep-out-of-production-123',
-      DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test',
+      MASTER_USERNAME: 'e2e_admin', MASTER_PASSWORD: 'e2e-password-123',
+      UPLOAD_DIR: './uploads/e2e',
+      DATABASE_URL: testDatabaseUrl,
     },
   },
 });
