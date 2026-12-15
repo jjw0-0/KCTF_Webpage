@@ -78,15 +78,10 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run test:e2e:seed
       - run: npm run build
-      - name: Prepare production server artifact
-        run: |
-          mkdir -p .next/standalone/public .next/standalone/.next/static
-          cp -R public/. .next/standalone/public/
-          cp -R .next/static/. .next/standalone/.next/static/
       - run: npx playwright install --with-deps chromium
+      # Use Playwright's configured dev server and writable ./uploads/e2e directory.
+      # The production build is checked above; its /app/uploads mount belongs to deployment.
       - run: npx playwright test tests/e2e/auth-api.spec.ts tests/e2e/category-names.spec.ts tests/e2e/challenge-hover.spec.ts --project=chromium
-        env:
-          PLAYWRIGHT_WEB_SERVER_COMMAND: HOSTNAME=127.0.0.1 PORT=3100 node .next/standalone/server.js
       - name: Test KGU admission and master login
         run: npm run test:auth
       - if: failure()
