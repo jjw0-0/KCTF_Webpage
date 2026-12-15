@@ -3,8 +3,10 @@
 
 import { FormEvent, useState } from 'react';
 import { signIn } from 'next-auth/react';
+import { useHydrated } from '@/lib/use-hydrated';
 
 export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUrl: string; barunProgramUrl: string | null }) {
+  const hydrated = useHydrated();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [barunRequired, setBarunRequired] = useState(false);
@@ -12,6 +14,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!hydrated || isSubmitting) return;
     setError('');
     setNotice('');
     setBarunRequired(false);
@@ -56,7 +59,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
   };
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit} aria-busy={isSubmitting}>
+    <form className="auth-form" onSubmit={handleSubmit} aria-busy={!hydrated || isSubmitting}>
       <div className="auth-field">
         <label htmlFor="login-identity">학번</label>
         <input
@@ -67,6 +70,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
           autoComplete="username"
           maxLength={254}
           placeholder="202612345"
+          disabled={!hydrated || isSubmitting}
         />
       </div>
       <div className="auth-field">
@@ -80,6 +84,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
           maxLength={256}
           autoComplete="current-password"
           placeholder="••••••••"
+          disabled={!hydrated || isSubmitting}
         />
       </div>
       {error && <p className="auth-error" role="alert">{error}</p>}
@@ -95,7 +100,7 @@ export default function LoginForm({ callbackUrl, barunProgramUrl }: { callbackUr
         </p>
       )}
       {notice && <p className="auth-notice" role="status">{notice}</p>}
-      <button type="submit" disabled={isSubmitting} className="auth-submit">
+      <button type="submit" disabled={!hydrated || isSubmitting} className="auth-submit">
         {isSubmitting ? '로그인 중…' : '로그인'}
       </button>
     </form>
