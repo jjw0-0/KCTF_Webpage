@@ -7,6 +7,7 @@ import { getActiveCtfId } from '@/lib/ctf-season';
 import { challengeInputSchema, deriveChallengeSummary } from '@/lib/challenge-input';
 import { getAdminChallenges } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
+import { fileTransaction, withChallengeInput } from '@/lib/challenge-markdown';
 
 export async function POST(request: NextRequest) {
   const admin = await getCurrentAdminUser();
@@ -23,7 +24,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
   }
 
-  const parsed = challengeInputSchema.safeParse(await request.json().catch(() => null));
+  return withChallengeInput(request, admin.id, async (input, saveMarkdown) => {
+  const parsed = challengeInputSchema.safeParse(input);
   if (!parsed.success || (!parsed.data.flag && !parsed.data.dynamicFlag)) {
     return NextResponse.json({ error: parsed.success ? '플래그를 입력해 주세요.' : parsed.error.issues[0]?.message }, { status: 400 });
   }
@@ -36,7 +38,8 @@ export async function POST(request: NextRequest) {
 
   const { flag, visible, instanceSlug, usesVm, usesCompose, instancePort, connectionType, connectionUrl, ...data } = parsed.data;
   try {
-    let challenge = await prisma.challenge.create({
+    const challenge = await fileTransaction(async (tx) => {
+    let challenge = await tx.challenge.create({
       data: {
         ...data,
         summary: data.summary || deriveChallengeSummary(data.description),
@@ -52,11 +55,15 @@ export async function POST(request: NextRequest) {
       },
     });
     if (usesVm && !challenge.instanceSlug) {
-      challenge = await prisma.challenge.update({
+      challenge = await tx.challenge.update({
         where: { id: challenge.id },
         data: { instanceSlug: challenge.id },
       });
     }
+
+    await saveMarkdown(tx, challenge.id, data.description);
+    return challenge;
+    });
 
     const actor = formatActor(admin);
     recordServerLog({
@@ -94,4 +101,5 @@ export async function POST(request: NextRequest) {
     }
     throw error;
   }
+  });
 }

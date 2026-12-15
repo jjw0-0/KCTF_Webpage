@@ -7,7 +7,8 @@ import type { AdminLogsPayload } from '@/lib/admin-logs';
 import { AdminChallenge } from '@/lib/challenges';
 import { Category } from '@/lib/platform-data';
 import { getCategoryAddressValue, getCategoryHref } from '@/lib/category-address';
-import ChallengeDescription from '@/components/ChallengeDescription';
+import MarkdownEditor, { type DraftImages } from '@/components/MarkdownEditor';
+import { referencedDraftIds } from '@/lib/markdown-images';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
 import type { CtfSchedule } from '@/lib/ctf-schedule';
@@ -107,6 +108,7 @@ export default function AdminDashboard({
   initialUsers,
   initialRegistration,
   currentAdminId,
+  uploadLimits,
 }: {
   initialCategories: Category[];
   initialChallenges: AdminChallenge[];
@@ -115,6 +117,7 @@ export default function AdminDashboard({
   initialUsers: Users;
   initialRegistration: AdminRegistrationPayload;
   currentAdminId: string;
+  uploadLimits: { avatar: number; attachment: number; deployment: number; media: number };
 }) {
   const [categories, setCategories] = useState(initialCategories);
   const [challenges, setChallenges] = useState(initialChallenges);
@@ -132,6 +135,7 @@ export default function AdminDashboard({
   const [initialChallengeForm, setInitialChallengeForm] = useState<ChallengeForm>(() => emptyChallenge(initialCategories[0]?.id));
   const [challengeFile, setChallengeFile] = useState<File | null>(null);
   const [deploymentFile, setDeploymentFile] = useState<File | null>(null);
+  const [draftImages, setDraftImages] = useState<DraftImages>(() => new Map());
   const [isPrereqModalOpen, setIsPrereqModalOpen] = useState(false);
   const [schedule, setSchedule] = useState(initialSchedule);
   const [logs, setLogs] = useState<AdminLogsPayload>(initialLogs);
@@ -334,6 +338,7 @@ export default function AdminDashboard({
     setInitialChallengeForm(nextForm);
     setChallengeFile(null);
     setDeploymentFile(null);
+    setDraftImages(new Map());
     setNotice('');
     window.requestAnimationFrame(() => {
       challengeEditorRef.current?.scrollIntoView({
@@ -351,6 +356,7 @@ export default function AdminDashboard({
     setInitialChallengeForm(nextForm);
     setChallengeFile(null);
     setDeploymentFile(null);
+    setDraftImages(new Map());
   };
 
   const closeChallengeEditor = async () => {
@@ -443,12 +449,7 @@ export default function AdminDashboard({
     setIsSaving(true);
     try {
       const current = editingChallenge;
-      const response = await fetch(editingChallengeId
-        ? `/api/admin/challenges/${encodeURIComponent(editingChallengeId)}`
-        : '/api/admin/challenges', {
-        method: editingChallengeId ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const input = {
           ...challengeForm,
           points: Number(challengeForm.points),
           minimumPoints: Number(challengeForm.minimumPoints),
@@ -461,7 +462,16 @@ export default function AdminDashboard({
           instanceSlug: current?.instanceSlug ?? '',
           fileUrl: current?.fileUrl ?? '',
           visible: current?.visible ?? true,
-        }),
+        };
+      const form = new FormData();
+      form.set('payload', JSON.stringify(input));
+      for (const id of referencedDraftIds(challengeForm.description)) {
+        const image = draftImages.get(id);
+        if (image) form.set(`image:${id}`, image);
+      }
+      const response = await fetch(editingChallengeId
+        ? `/api/admin/challenges/${encodeURIComponent(editingChallengeId)}` : '/api/admin/challenges', {
+        method: editingChallengeId ? 'PUT' : 'POST', body: form,
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? '문제를 저장하지 못했습니다.');
@@ -812,11 +822,11 @@ export default function AdminDashboard({
               <div className="challenge-file-grid wide">
                 <label className="admin-file-field">
                   <span className="field-label-row">
-                    <strong>Public ZIP</strong>
-                    <small>선택 사항 · 최대 10MB</small>
+                    <strong>Public File</strong>
+                    <small>선택 사항 · 최대 {uploadLimits.attachment / 1024 ** 2}MB</small>
                   </span>
                   <span className="file-picker">
-                    <input name="challengeFile" type="file" accept=".zip,application/zip" onChange={(event) => setChallengeFile(event.target.files?.[0] ?? null)} />
+                    <input name="challengeFile" type="file" onChange={(event) => setChallengeFile(event.target.files?.[0] ?? null)} />
                     <span>{challengeFile?.name || editingChallenge?.attachmentName || '파일 선택'}</span>
                     <em>찾아보기</em>
                   </span>
@@ -825,7 +835,7 @@ export default function AdminDashboard({
                 <div className="admin-file-field deployment-file-field">
                     <span className="field-label-row">
                       <strong>Deploy ZIP</strong>
-                      <small>최대 50MB</small>
+                      <small>최대 {uploadLimits.deployment / 1024 ** 2}MB</small>
                     </span>
                     <label className="file-picker">
                       <input name="deploymentFile" required={challengeForm.usesVm && !editingChallenge?.deploymentName} type="file" accept=".zip,application/zip" onChange={(event) => setDeploymentFile(event.target.files?.[0] ?? null)} />
@@ -951,14 +961,15 @@ export default function AdminDashboard({
                 })()}
               </div>
 
-              <label className="wide">
-                <span className="field-label-row">
-                  <strong>문제 설명 · Markdown</strong>
-                  <small id="description-help">Markdown 지원 · 이미지 <code>![설명](URL)</code> · 영상 <code>[제목](URL)</code></small>
-                </span>
-                <textarea name="description" autoComplete="off" required maxLength={10000} rows={8} placeholder="문제 배경, 접속 안내, 힌트 등을 Markdown 형식으로 작성하세요." value={challengeForm.description} onChange={(event) => setChallengeForm({ ...challengeForm, description: event.target.value })} aria-describedby="description-help" />
-              </label>
-                  {challengeForm.description && <details className="wide description-preview"><summary><span>문제 설명 미리보기</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></summary><ChallengeDescription content={challengeForm.description} /></details>}
+              <div className="wide">
+                <div className="field-label-row">
+                  <label htmlFor="challenge-description-input"><strong>문제 설명 · Markdown</strong></label>
+                  <small>왼쪽 편집 · 오른쪽 미리보기</small>
+                </div>
+                <MarkdownEditor key={editingChallengeId ?? 'new'} value={challengeForm.description}
+                  onChange={(description) => setChallengeForm((current) => ({ ...current, description }))}
+                  drafts={draftImages} onDraftsChange={setDraftImages} maxImageBytes={uploadLimits.media} disabled={isSaving} />
+              </div>
                   <div className="challenge-form-actions"><p className={`admin-notice ${noticeTone}`} aria-live="polite">{notice || (isChallengeDirty ? '저장되지 않은 변경사항이 있습니다.' : '')}</p><div><button type="button" className="button button-ghost" onClick={() => void closeChallengeEditor()}>취소</button><button className="button button-primary" disabled={isSaving}>{isSaving ? '저장 중…' : editingChallengeId ? '문제 저장' : '문제 만들기'}</button></div></div>
                 </form>
               </div>

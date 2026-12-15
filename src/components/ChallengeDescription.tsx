@@ -52,12 +52,12 @@ const markdownComponents: Components = {
   },
 };
 
-const ChallengeDescription = memo(function ChallengeDescription({ content }: { content: string }) {
+const ChallengeDescription = memo(function ChallengeDescription({ content, draftImages }: { content: string; draftImages?: Record<string, string> }) {
   return (
     <div className="challenge-description">
       <Markdown
         skipHtml
-        urlTransform={urlTransform}
+        urlTransform={(url) => draftImages && url.startsWith('draft-image:') && Object.hasOwn(draftImages, url) ? draftImages[url] : urlTransform(url)}
         components={markdownComponents}
       >{content}</Markdown>
     </div>
