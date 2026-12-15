@@ -96,6 +96,7 @@ services:
       INSTANCER_PUBLIC_HOST: ${INSTANCER_PUBLIC_HOST:-127.0.0.1}
       INSTANCER_DATA_DIR: /var/lib/kctf-instancer
       INSTANCER_TTL_MS: ${INSTANCER_TTL_MS:-3600000}
+      MAX_DEPLOYMENT_FILE_MB: ${MAX_DEPLOYMENT_FILE_MB:-500}
       INSTANCER_INSTALL_AMD64_EMULATION: ${INSTANCER_INSTALL_AMD64_EMULATION:-true}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

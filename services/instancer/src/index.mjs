@@ -12,6 +12,9 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import express from 'express';
 import multer from 'multer';
 import unzipper from 'unzipper';
@@ -24,7 +27,8 @@ const dataDir = path.resolve(process.env.INSTANCER_DATA_DIR || '/data');
 const ttlMs = readInteger('INSTANCER_TTL_MS', 60 * 60_000, 60_000, 24 * 60 * 60_000);
 const portMin = readInteger('INSTANCER_PORT_MIN', 10_000, 1_024, 65_000);
 const portMax = readInteger('INSTANCER_PORT_MAX', 19_999, portMin, 65_535);
-const maxUploadBytes = readInteger('INSTANCER_MAX_UPLOAD_BYTES', 50 * 1024 * 1024, 1, 200 * 1024 * 1024);
+const deploymentMb = readInteger('MAX_DEPLOYMENT_FILE_MB', 500, 1, Math.floor(Number.MAX_SAFE_INTEGER / 1024 ** 2));
+const maxUploadBytes = readInteger('INSTANCER_MAX_UPLOAD_BYTES', deploymentMb * 1024 ** 2, 1, Number.MAX_SAFE_INTEGER);
 const maxExtractedBytes = readInteger('INSTANCER_MAX_EXTRACTED_BYTES', 500 * 1024 * 1024, 1, 2 * 1024 * 1024 * 1024);
 const maxFiles = readInteger('INSTANCER_MAX_FILES', 5_000, 1, 20_000);
 const maxMemoryMb = readInteger('INSTANCER_MAX_MEMORY_MB', 1_024, 64, 16_384);
@@ -57,8 +61,11 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
 
+const uploadDir = path.join(dataDir, 'tmp-uploads');
+await rm(uploadDir, { recursive: true, force: true });
+await mkdir(uploadDir, { recursive: true, mode: 0o700 });
 const upload = multer({
-  storage: multer.memoryStorage(),
+  dest: uploadDir,
   limits: { fileSize: maxUploadBytes, files: 1, fields: 8 },
 });
 
@@ -158,8 +165,8 @@ function archiveTarget(root, rawName) {
   return resolved;
 }
 
-async function extractArchive(buffer, targetDir) {
-  const archive = await unzipper.Open.buffer(buffer);
+async function extractArchive(filename, targetDir) {
+  const archive = await unzipper.Open.file(filename);
   if (!archive.files.length || archive.files.length > maxFiles) throw new Error(`archive must contain 1-${maxFiles} entries`);
   let totalBytes = 0;
   for (const entry of archive.files) {
@@ -171,6 +178,7 @@ async function extractArchive(buffer, targetDir) {
 
   await rm(targetDir, { recursive: true, force: true });
   await mkdir(targetDir, { recursive: true });
+  let extractedBytes = 0;
   for (const entry of archive.files) {
     const destination = archiveTarget(targetDir, entry.path);
     if (entry.type === 'Directory') {
@@ -179,7 +187,11 @@ async function extractArchive(buffer, targetDir) {
     }
     if (entry.type !== 'File') throw new Error(`unsupported archive entry: ${entry.path}`);
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, await entry.buffer(), { mode: archivePermissions(entry) });
+    const meter = new Transform({ transform(chunk, _encoding, done) {
+      extractedBytes += chunk.length;
+      done(extractedBytes > maxExtractedBytes ? new Error('archive expands beyond the configured limit') : null, chunk);
+    } });
+    await pipeline(entry.stream(), meter, createWriteStream(destination, { mode: archivePermissions(entry) }));
   }
 }
 
@@ -721,20 +733,24 @@ app.get('/api/instancer/logs', requireBearer, async (_request, response) => {
 });
 
 app.post('/api/instancer/deployments/:slug', requireBearer, upload.single('bundle'), async (request, response) => {
+  if (request.file?.path) response.once('close', () => { void rm(request.file.path, { force: true }).catch(() => undefined); });
   const slug = safeSlug(request.params.slug);
   if (!slug) return response.status(400).json({ error: 'invalid deployment slug' });
-  if (!request.file?.buffer?.length || !request.file.originalname.toLowerCase().endsWith('.zip')) {
+  if (!request.file?.size || !request.file.originalname.toLowerCase().endsWith('.zip')) {
     return response.status(400).json({ error: 'a deployment ZIP is required' });
   }
-  const sourceHash = createHash('sha256').update(request.file.buffer).digest('hex');
   const entryPort = Number(request.body?.entryPort);
   const mode = request.body?.mode;
   const protocol = request.body?.protocol;
   if (!['compose', 'dockerfile'].includes(mode)) return response.status(400).json({ error: 'deployment mode must be compose or dockerfile' });
   if (!['http', 'tcp'].includes(protocol)) return response.status(400).json({ error: 'deployment protocol must be http or tcp' });
-  const paths = deploymentPaths(slug, sourceHash);
+  let paths;
   try {
-    await extractArchive(request.file.buffer, paths.source);
+    const hasher = createHash('sha256');
+    for await (const chunk of createReadStream(request.file.path)) hasher.update(chunk);
+    const sourceHash = hasher.digest('hex');
+    paths = deploymentPaths(slug, sourceHash);
+    await extractArchive(request.file.path, paths.source);
     let compose;
     let manifest;
     let buildCompose = null;
@@ -782,7 +798,7 @@ app.post('/api/instancer/deployments/:slug', requireBearer, upload.single('bundl
     enqueueBuild(slug);
     return response.status(202).json({ deployment: deploymentResponse(record) });
   } catch (error) {
-    await rm(paths.root, { recursive: true, force: true }).catch(() => undefined);
+    if (paths) await rm(paths.root, { recursive: true, force: true }).catch(() => undefined);
     return response.status(400).json({ error: error instanceof Error ? error.message : 'invalid deployment bundle' });
   }
 });
