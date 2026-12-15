@@ -9,12 +9,13 @@ import { useConfirmDialog } from '@/components/ConfirmDialog';
 type ProfileAvatarProps = {
   avatarData?: string;
   initials: string;
+  maxBytes: number;
 };
 
-export default function ProfileAvatar({ avatarData, initials }: ProfileAvatarProps) {
+export default function ProfileAvatar({ avatarData, initials, maxBytes }: ProfileAvatarProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [status, setStatus] = useState('PNG, JPEG, WebP · 최대 10MB');
+  const [status, setStatus] = useState(`PNG, JPEG, WebP · 최대 ${maxBytes / 1024 ** 2}MB`);
   const [busy, setBusy] = useState(false);
   const { confirm, confirmation } = useConfirmDialog();
 
@@ -51,8 +52,8 @@ export default function ProfileAvatar({ avatarData, initials }: ProfileAvatarPro
 
   const uploadAvatar = async (file?: File) => {
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      setStatus('10MB 이하 이미지를 선택해 주세요.');
+    if (file.size > maxBytes) {
+      setStatus(`${maxBytes / 1024 ** 2}MB 이하 이미지를 선택해 주세요.`);
       if (inputRef.current) inputRef.current.value = '';
       return;
     }

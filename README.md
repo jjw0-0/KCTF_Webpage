@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[English](README.en.md) · [운영 가이드](docs/operations.ko.md) · [기여 안내](CONTRIBUTING.ko.md)
+[English](README.en.md) · [운영 가이드](docs/operations.ko.md) · [기여 안내](CONTRIBUTING.ko.md) · [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)
 
 경기대학교 정보보안 동아리 K.knock에서 운영하는 CTF 플랫폼입니다.  
 문제 관리, 개인전/팀전 점수판, 참가자별 Docker 인스턴스 배포를 지원합니다.
@@ -18,7 +18,7 @@ cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com 202312345
 ```
 
-최초 실행 시 `.env.prod.local`에 비밀값을 생성하고 DB 마이그레이션 및 시드를 적용한 뒤 서비스와 Caddy를 실행합니다.  
+기존 DB 바이너리는 자동 마이그레이션되지 않습니다. 최초 전환 전에 [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)의 백업, Expand, 일회성 복사·검증, Contract를 완료하세요. 일반 설치·배포 명령만으로 이전을 대신하지 마세요.
 일반 참가자는 경기대학교 학교 계정으로 인증하며, 두 번째 인자(또는 `ADMIN_STUDENT_IDS` 환경변수, 쉼표로 복수 지정 가능)로 전달한 학번이 최초 관리자로 등록됩니다. 학번과 독립적인 고정 아이디·비밀번호는 [마스터 계정](#마스터-계정) 설정을 사용합니다.
 
 설치 후 아래 순서대로 초기 설정을 진행합니다.
@@ -83,7 +83,7 @@ MASTER_PASSWORD=
 
 ## 문제 인스턴스 배포 규격
 
-참가자용 공개 ZIP과 서버 배포용 비공개 ZIP을 분리해 업로드할 수 있습니다.
+참가자용 Public File은 형식 제한 없이 업로드하고 `application/octet-stream` 첨부파일로 제공합니다. 서버 배포용 비공개 파일은 ZIP을 사용합니다. 기본 상한은 각각 100MB/500MB이며 환경변수로 설정합니다.
 
 - 배포 ZIP 루트에 `Dockerfile` 또는 `docker-compose.yml` 배치
 - 관리자 화면에서 컨테이너 내부 접속 포트 지정

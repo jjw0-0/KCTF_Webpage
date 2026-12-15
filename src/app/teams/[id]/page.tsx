@@ -23,7 +23,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           orderBy: [{ isLeader: 'desc' }, { joinedAt: 'asc' }],
           select: {
             isLeader: true,
-            user: { select: { id: true, username: true, avatarData: true, updatedAt: true } },
+            user: { select: { id: true, username: true, avatarFileId: true, updatedAt: true } },
           },
         },
         solves: {
@@ -45,7 +45,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const entry = leaderboard.find((item) => item.userId === ownerKey);
   const history = entry ? await getScoreHistory([ownerKey]) : [];
   const leader = team.members.find((member) => member.isLeader)?.user ?? team.members[0]?.user;
-  const leaderAvatar = leader?.avatarData
+  const leaderAvatar = leader?.avatarFileId
     ? `/api/users/${leader.id}/avatar?v=${leader.updatedAt.getTime()}`
     : undefined;
   const dateFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });

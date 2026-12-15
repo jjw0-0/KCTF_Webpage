@@ -26,6 +26,8 @@ export default defineConfig({
     env: {
       NEXTAUTH_URL: `http://127.0.0.1:${port}`,
       AUTH_SECRET: 'e2e-secret-keep-out-of-production-123',
+      MASTER_USERNAME: 'e2e_admin', MASTER_PASSWORD: 'e2e-password-123',
+      UPLOAD_DIR: './uploads/e2e',
       DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test',
     },
   },

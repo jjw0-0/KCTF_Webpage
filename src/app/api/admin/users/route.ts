@@ -6,6 +6,8 @@ import { refreshChallengeScores } from '@/lib/admin-users';
 import { removeOwnerInstance } from '@/lib/owner-instance';
 import { prisma } from '@/lib/prisma';
 import { MASTER_LOGIN_ID } from '@/lib/master-account';
+import { deleteUserWithFiles } from '@/lib/delete-user';
+import { fileErrorResponse } from '@/lib/storage-errors';
 
 const roleSchema = z.object({ id: z.string().min(1), role: z.enum(['USER', 'ADMIN', 'GHOST']) });
 const notFound = () => NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
@@ -36,7 +38,7 @@ export async function DELETE(request: NextRequest) {
   if (!user) return notFound();
   if (user.loginId === MASTER_LOGIN_ID) return NextResponse.json({ error: '마스터 계정은 삭제할 수 없습니다.' }, { status: 400 });
   await removeOwnerInstance(`user:${user.id}`);
-  await prisma.user.delete({ where: { id: user.id } });
+  try { await deleteUserWithFiles(user.id); } catch (error) { return fileErrorResponse(error); }
   await refreshChallengeScores(user.solves.map((solve) => solve.challengeId));
   return NextResponse.json({ ok: true });
 }

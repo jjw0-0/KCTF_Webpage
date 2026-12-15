@@ -12,25 +12,20 @@ import {
 export const dynamic = 'force-dynamic';
 
 type UnmatchedPageProps = {
-  params: Promise<{ unmatched?: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function UnmatchedRoutePage({
-  params,
   searchParams,
 }: UnmatchedPageProps) {
-  const [{ unmatched = [] }, queryObj, session, hdrs] = await Promise.all([
-    params,
-    searchParams,
+  const [queryObj, session, hdrs] = await Promise.all([
+      searchParams,
     auth(),
     headers(),
   ]);
 
-  const rawPath = '/' + unmatched.map((seg) => {
-    try { return decodeURIComponent(seg); } catch { return seg; }
-  }).join('/');
-  const queryEntries = Object.entries(queryObj).filter(([, v]) => v !== undefined);
+  const rawPath = typeof queryObj.requestedPath === 'string' ? queryObj.requestedPath : '/route-not-found';
+  const queryEntries = Object.entries(queryObj).filter(([key, v]) => key !== 'requestedPath' && v !== undefined);
   const queryString =
     queryEntries.length > 0
       ? '?' +

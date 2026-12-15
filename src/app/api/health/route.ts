@@ -6,9 +6,11 @@
  */
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isStorageReady } from '@/lib/server-bootstrap';
 
 export async function GET() {
   try {
+    if (!isStorageReady()) return NextResponse.json({ status: 'initializing' }, { status: 503 });
     // Check database connection
     await prisma.$queryRaw`SELECT 1`;
 

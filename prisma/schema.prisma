@@ -63,7 +63,9 @@ model User {
   passwordHash  String?
   studentId     String?  @unique
   realName      String?
-  avatarData    String?
+  avatarFileId  String?  @unique
+  avatarFile    StoredFile? @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: Restrict)
+  uploadedFiles StoredFile[] @relation("UploadedBy")
   role          UserRole @default(USER)
   lastLoginAt   DateTime?
   passwordUpdatedAt DateTime @default(now())
@@ -264,14 +266,11 @@ model Challenge {
   connectionType ChallengeConnectionType @default(HTTP)
   connectionUrl String?
   fileUrl       String?
-  attachmentName String?
-  attachmentMimeType String?
-  attachmentSize Int?
-  attachmentData Bytes?
-  deploymentName String?
-  deploymentMimeType String?
-  deploymentSize Int?
-  deploymentData Bytes?
+  attachmentFileId String? @unique
+  attachmentFile StoredFile? @relation("ChallengeAttachment", fields: [attachmentFileId], references: [id], onDelete: Restrict)
+  deploymentFileId String? @unique
+  deploymentFile StoredFile? @relation("ChallengeDeployment", fields: [deploymentFileId], references: [id], onDelete: Restrict)
+  images ChallengeImage[]
   deploymentStatus DeploymentStatus @default(NONE)
   deploymentError String?
   deploymentUpdatedAt DateTime?
@@ -290,6 +289,52 @@ model Challenge {
 
   @@index([ctfId, categoryId, isVisible])
   @@map("challenges")
+}
+
+enum FilePurpose {
+  AVATAR
+  CHALLENGE_ATTACHMENT
+  CHALLENGE_DEPLOYMENT
+  MARKDOWN_IMAGE
+}
+
+model FileBlob {
+  id          String @id @default(uuid())
+  blake3      String @unique @db.Char(64)
+  storagePath String @unique
+  size        BigInt
+  createdAt   DateTime @default(now())
+  files       StoredFile[]
+  @@map("file_blobs")
+}
+
+model StoredFile {
+  id               String @id @default(uuid())
+  originalName     String
+  mimeType         String
+  purpose          FilePurpose
+  createdAt        DateTime @default(now())
+  blobId           String
+  blob             FileBlob @relation(fields: [blobId], references: [id], onDelete: Restrict)
+  uploadedByUserId String
+  uploadedByUser   User @relation("UploadedBy", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  avatarOf         User? @relation("UserAvatar")
+  attachmentOf     Challenge? @relation("ChallengeAttachment")
+  deploymentOf     Challenge? @relation("ChallengeDeployment")
+  challengeImages  ChallengeImage[]
+  @@index([blobId])
+  @@index([uploadedByUserId])
+  @@index([purpose])
+  @@map("stored_files")
+}
+
+model ChallengeImage {
+  challengeId String
+  fileId      String
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  file StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  @@id([challengeId, fileId])
+  @@index([fileId])
 }
 
 model Submission {

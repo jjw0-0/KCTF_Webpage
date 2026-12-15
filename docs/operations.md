@@ -1,5 +1,7 @@
 # Operations
 
+For the first filesystem transition, follow the [migration and recovery procedure](filesystem-migration.ko.md). Ordinary migrate deploy does not copy legacy DB binaries.
+
 This guide reflects the current scripts in `scripts/` and `docker-compose.prod.yml`. Run commands from the repository root on the intended host.
 
 ## First install

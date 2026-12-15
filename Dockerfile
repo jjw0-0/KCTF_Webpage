@@ -52,8 +52,9 @@ COPY --from=migrate-deps /app/package.json /app/package-lock.json ./
 COPY --from=migrate-deps /app/node_modules ./node_modules
 COPY --from=migrate-deps /app/src/generated/prisma ./src/generated/prisma
 COPY prisma ./prisma
-COPY prisma7.config.ts ./
-USER node
+COPY prisma7.config.ts tsconfig.json ./
+COPY src/lib ./src/lib
+USER 1001:1001
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 # Builder stage
@@ -78,6 +79,7 @@ FROM base AS production
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
+RUN mkdir -p /app/uploads && chown nextjs:nodejs /app/uploads
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

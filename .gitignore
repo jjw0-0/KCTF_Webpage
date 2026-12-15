@@ -56,3 +56,6 @@ prisma/*.db-journal
 .impeccable/
 CLAUDE.md
 /vooster-docs
+
+/uploads/*
+!/uploads/.gitkeep

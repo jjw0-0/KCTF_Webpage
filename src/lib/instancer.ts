@@ -1,5 +1,7 @@
 // Checked
 import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 
 const instanceSchema = z.object({
   token: z.string().min(1),
@@ -29,18 +31,20 @@ async function parseError(response: Response, fallback: string) {
   return typeof body.error === 'string' ? body.error : fallback;
 }
 
-export async function uploadRemoteDeployment(slug: string, file: File, entryPort: number, usesCompose: boolean, connectionType: 'HTTP' | 'TCP') {
-  const form = new FormData();
-  form.set('bundle', file, file.name);
-  form.set('entryPort', String(entryPort));
-  form.set('mode', usesCompose ? 'compose' : 'dockerfile');
-  form.set('protocol', connectionType === 'TCP' ? 'tcp' : 'http');
+export async function uploadRemoteDeployment(slug: string, file: { stream: Readable; size: bigint }, entryPort: number, usesCompose: boolean, connectionType: 'HTTP' | 'TCP') {
+  const boundary = `kctf-${randomUUID()}`;
+  const fields = { entryPort: String(entryPort), mode: usesCompose ? 'compose' : 'dockerfile', protocol: connectionType === 'TCP' ? 'tcp' : 'http' };
+  const head = Buffer.from(Object.entries(fields).map(([name, value]) =>
+    `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`).join('')
+    + `--${boundary}\r\nContent-Disposition: form-data; name="bundle"; filename="deployment.zip"\r\nContent-Type: application/zip\r\n\r\n`);
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  async function* multipartBody() { yield head; for await (const chunk of file.stream) yield chunk; yield tail; }
   const response = await fetch(`${process.env.INSTANCER_URL}/api/instancer/deployments/${encodeURIComponent(slug)}`, {
-    method: 'POST',
-    headers: instancerHeaders(),
-    body: form,
+    method: 'POST', headers: { ...instancerHeaders(), 'Content-Type': `multipart/form-data; boundary=${boundary}`,
+      'Content-Length': String(BigInt(head.length + tail.length) + file.size) },
+    body: Readable.from(multipartBody()) as unknown as BodyInit, duplex: 'half',
     signal: AbortSignal.timeout(60_000),
-  });
+  } as RequestInit & { duplex: 'half' });
   if (!response.ok) throw new Error(await parseError(response, '배포 ZIP을 등록하지 못했습니다.'));
   const body = await response.json();
   return deploymentSchema.parse(body.deployment);

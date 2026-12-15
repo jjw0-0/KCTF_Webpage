@@ -56,7 +56,7 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
         description: true,
         author: true,
         fileUrl: true,
-        attachmentName: true,
+        attachmentFile: { select: { originalName: true, blob: { select: { size: true } } } },
         categoryId: true,
         points: true,
         scoringMode: true,
@@ -91,7 +91,7 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
         description: locked ? '' : challenge.description,
         author: challenge.author ?? undefined,
         fileUrl: locked ? undefined : challenge.fileUrl ?? undefined,
-        attachmentName: locked ? undefined : challenge.attachmentName ?? undefined,
+        attachmentName: locked ? undefined : challenge.attachmentFile?.originalName ?? undefined,
         categoryId: challenge.categoryId,
         points: calculateChallengePoints(challenge, challenge._count.solves),
         solves: challenge._count.solves,
@@ -123,10 +123,8 @@ export async function getAdminChallenges(targetCtfId?: string): Promise<AdminCha
       description: true,
       author: true,
       fileUrl: true,
-      attachmentName: true,
-      attachmentSize: true,
-      deploymentName: true,
-      deploymentSize: true,
+      attachmentFile: { select: { originalName: true, blob: { select: { size: true } } } },
+      deploymentFile: { select: { originalName: true, blob: { select: { size: true } } } },
       deploymentStatus: true,
       deploymentError: true,
       deploymentUpdatedAt: true,
@@ -161,10 +159,10 @@ export async function getAdminChallenges(targetCtfId?: string): Promise<AdminCha
     description: challenge.description,
     author: challenge.author ?? '',
     fileUrl: challenge.fileUrl ?? '',
-    attachmentName: challenge.attachmentName ?? '',
-    attachmentSize: challenge.attachmentSize ?? 0,
-    deploymentName: challenge.deploymentName ?? '',
-    deploymentSize: challenge.deploymentSize ?? 0,
+    attachmentName: challenge.attachmentFile?.originalName ?? '',
+    attachmentSize: Number(challenge.attachmentFile?.blob.size ?? 0),
+    deploymentName: challenge.deploymentFile?.originalName ?? '',
+    deploymentSize: Number(challenge.deploymentFile?.blob.size ?? 0),
     deploymentStatus: challenge.deploymentStatus,
     deploymentError: challenge.deploymentError ?? '',
     deploymentUpdatedAt: challenge.deploymentUpdatedAt?.toISOString(),
@@ -237,7 +235,7 @@ export async function fetchLeaderboardForCtf(targetCtfId?: string): Promise<Lead
       .filter((id): id is string => Boolean(id));
     const leaderAvatars = leaderIds.length
       ? await prisma.user.findMany({
-          where: { id: { in: leaderIds }, avatarData: { not: null } },
+          where: { id: { in: leaderIds }, avatarFileId: { not: null } },
           select: { id: true, updatedAt: true },
         })
       : [];
@@ -280,7 +278,7 @@ export async function fetchLeaderboardForCtf(targetCtfId?: string): Promise<Lead
       select: { id: true, username: true },
     }),
     prisma.user.findMany({
-      where: { id: { in: userIds }, avatarData: { not: null } },
+      where: { id: { in: userIds }, avatarFileId: { not: null } },
       select: { id: true, updatedAt: true },
     }),
   ]);

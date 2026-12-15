@@ -1,5 +1,7 @@
 # 운영 가이드
 
+파일 저장소로 최초 전환할 때에는 먼저 [파일 이전·복구 절차](filesystem-migration.ko.md)를 따릅니다. 기존 DB 바이너리는 일반 migrate deploy만으로 이전되지 않습니다.
+
 이 가이드는 현재 `scripts/`의 스크립트와 `docker-compose.prod.yml`을 기준으로 합니다. 대상 호스트의 저장소 루트에서 명령을 실행하세요.
 
 ## 최초 설치
