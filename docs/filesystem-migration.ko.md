@@ -43,7 +43,7 @@ docker inspect kctf-db --format '{{range .Mounts}}{{if eq .Destination "/var/lib
 
 ## 데이터가 전혀 없는 새 서버
 
-기존 운영 DB가 있으면 이 절을 건너뛰고 아래 백업·이전 절차를 따른다. 이 저장소의 과거 migration은 기존 테이블을 변경하는 이력이므로, 완전히 빈 DB에는 최종 스키마를 먼저 생성하고 그 상태를 baseline으로 기록한다.
+기존 운영 DB가 있으면 이 절을 건너뛰고 아래 백업·이전 절차를 따른다. 완전히 빈 DB는 최초 CREATE부터 전체 migration을 적용할 수 있다. 기존 DB에 파일 복사 없이 Contract까지 적용하는 절차와 혼동하지 않는다.
 
 ```sh
 dc up -d --no-build --wait --wait-timeout 60 postgres
@@ -54,11 +54,7 @@ SQL
 )
 [ "$table_count" = 0 ] || { echo '기존 DB에는 빈 DB 초기화를 적용하지 않습니다.' >&2; exit 1; }
 dc --profile tools build migrate
-dc --profile tools run --rm --no-deps migrate npx prisma db push
-for migration in prisma/migrations/*/migration.sql; do
-  name=$(basename "$(dirname "$migration")")
-  dc --profile tools run --rm --no-deps migrate npx prisma migrate resolve --applied "$name"
-done
+dc --profile tools run --rm --no-deps migrate npx prisma migrate deploy
 dc --profile tools run --rm --no-deps migrate npx prisma db seed
 ```
 
@@ -87,7 +83,7 @@ sha256sum "$backup_dir/database.dump" "$backup_dir/uploads.tar" > "$backup_dir/S
 
 ## Expand, 파일 복사, 검증, Contract
 
-Expand는 기존 데이터를 유지하며 새 컬럼과 파일 테이블만 추가한다. 기존 environment master의 `kctf-env-master` User.id는 그대로 이전한다. 이전 AdminAccount가 master를 나타내는 경우 실제 User.id를 먼저 조회한다.
+마스터 인증 PR의 `master_user_identity`가 먼저 User.loginId를 추가하고 기존 environment master의 `kctf-env-master` User.id를 보존한다. 파일 저장소 Expand는 avatarFileId와 파일 테이블·참조만 추가한다. 이전 AdminAccount가 master를 나타내는 경우 실제 User.id를 먼저 조회한다.
 
 ```sh
 dc exec -T postgres sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
@@ -96,6 +92,9 @@ FROM users u LEFT JOIN admin_accounts a ON a."userId"=u.id
 WHERE u.id='kctf-env-master' OR a.id IS NOT NULL;
 SQL
 dc --profile tools build migrate
+# 아래 master migration이 이미 적용되어 있으면 상태를 확인하고 이 두 명령은 생략한다.
+dc --profile tools run --rm --no-deps migrate npx prisma db execute --file prisma/migrations/20261215120000_master_user_identity/migration.sql
+dc --profile tools run --rm --no-deps migrate npx prisma migrate resolve --applied 20261215120000_master_user_identity
 dc --profile tools run --rm --no-deps migrate npx prisma db execute --file prisma/migrations/20261215130000_filesystem_expand/migration.sql
 dc --profile tools run --rm --no-deps migrate npx prisma migrate resolve --applied 20261215130000_filesystem_expand
 ```

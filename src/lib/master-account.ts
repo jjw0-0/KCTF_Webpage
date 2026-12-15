@@ -36,7 +36,7 @@ export function verifyMasterCredentials(credentials: Record<string, unknown>, en
 }
 
 export function isMasterSessionValid(token: { id?: unknown; masterCredentialVersion?: unknown; master?: unknown }, env: Environment = process.env) {
-  if (token.master !== true && token.id !== MASTER_USER_ID && token.masterCredentialVersion === undefined) return true;
+  if (token.master !== true && token.id !== MASTER_USER_ID) return token.masterCredentialVersion === undefined;
   const config = getMasterConfig(env);
   return !!config && typeof token.masterCredentialVersion === 'string'
     && equalSecret(token.masterCredentialVersion, config.version);

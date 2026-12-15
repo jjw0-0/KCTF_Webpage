@@ -1,8 +1,9 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client';
+import { testDatabaseUrl } from '../database';
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test' }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl }) });
 const school = (loginId = '202600001', password = 'school-password-fixture') => ({ loginId, password });
 let address = 20;
 
@@ -31,6 +32,8 @@ async function settings(api: APIRequestContext, values: object = {}) {
 }
 
 test.beforeEach(async ({ context }) => {
+  await db.user.upsert({ where: { loginId: '__master__' },
+    create: { loginId: '__master__', username: '관리자', role: 'ADMIN' }, update: {} });
   await context.setExtraHTTPHeaders({ 'x-forwarded-for': `198.51.100.${address++}` });
   await db.schoolLoginTicket.deleteMany();
   await db.registrationApplication.deleteMany();

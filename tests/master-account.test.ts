@@ -18,7 +18,11 @@ test('shared login recognizes the reserved identity before password verification
   assert.equal(isMasterUsername('202600001', env), false);
   assert.equal(isMasterUsername('ordinary@example.test', env), false);
   assert.equal(isMasterUsername(null, env), false);
-  assert.equal(isMasterUsername(env.MASTER_USERNAME, { ...env, MASTER_PASSWORD: '' }), false);
+  for (const MASTER_PASSWORD of ['', undefined, 'short']) {
+    const disabled = { ...env, MASTER_PASSWORD };
+    assert.equal(isMasterUsername(env.MASTER_USERNAME, disabled), true);
+    assert.equal(verifyMasterCredentials({ username: env.MASTER_USERNAME, password: env.MASTER_PASSWORD }, disabled), null);
+  }
   const numeric = { ...env, MASTER_USERNAME: '202600001' };
   assert.equal(isMasterUsername('202600001', numeric), true);
   assert.equal(verifyMasterCredentials({ username: '202600001', password: 'incorrect' }, numeric), null);
@@ -61,4 +65,7 @@ test('credential rotation or removal revokes only master sessions', () => {
   assert.equal(isMasterSessionValid({ id: MASTER_USER_ID }, env), false);
   assert.equal(isMasterSessionValid({ ...master, masterCredentialVersion: 'forged' }, env), false);
   assert.equal(isMasterSessionValid({ ...master, id: 'participant' }, env), false);
+  assert.equal(isMasterSessionValid({ master: true, id: 'preserved-master-id', masterCredentialVersion: version }, env), true);
+  assert.equal(isMasterSessionValid({ master: true, id: 'preserved-master-id' }, env), false);
+  assert.equal(isMasterSessionValid({ master: true, masterCredentialVersion: version }, { ...env, MASTER_PASSWORD: '' }), false);
 });
