@@ -26,7 +26,7 @@ services:
       target: production
       args:
         KCTF_BUILD_WORKERS: ${KCTF_BUILD_WORKERS:-}
-    container_name: kctf-platform
+    profiles: ["legacy"]
     image: ${KCTF_APP_IMAGE:-kctf-app:legacy}
     restart: unless-stopped
     environment:
@@ -50,8 +50,6 @@ services:
       MAX_MEDIA_FILE_MB: ${MAX_MEDIA_FILE_MB:-10}
       PORT: 3000
       HOSTNAME: 0.0.0.0
-    ports:
-      - "127.0.0.1:${KCTF_HOST_PORT:-3333}:3000"
     volumes:
       - ${KCTF_ACCESS_LOG_DIR:-./data/logs}:/var/log/kctf:ro
       - ${UPLOAD_DIR:-./uploads}:/app/uploads
@@ -72,6 +70,7 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    stop_grace_period: 30s
     networks:
       - kctf-internal
       - kctf-auth
@@ -153,6 +152,7 @@ services:
       - kctf-internal
 
   migrate:
+    image: ${KCTF_MIGRATE_IMAGE:-kctf-migrate:latest}
     build:
       context: .
       dockerfile: Dockerfile

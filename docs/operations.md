@@ -1,6 +1,6 @@
 # Operations
 
-For the first filesystem transition, follow the [migration and recovery procedure](filesystem-migration.ko.md). Ordinary migrate deploy does not copy legacy DB binaries.
+Use the [filesystem guide](filesystem-migration.ko.md) for data migration and DB recovery, and the [Blue-Green guide](blue-green-deploy.ko.md) for Nginx, deployment and routine rollback. Single-app/Caddy commands below describe the earlier layout.
 
 This guide reflects the current scripts in `scripts/` and `docker-compose.prod.yml`. Run commands from the repository root on the intended host.
 

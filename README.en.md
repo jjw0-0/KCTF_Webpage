@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md) · [Filesystem migration](docs/filesystem-migration.ko.md)
+[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md) · [Filesystem migration](docs/filesystem-migration.ko.md) · [Blue-Green deployment](docs/blue-green-deploy.ko.md)
 
 CTF platform built and operated by K.knock, the information security club at Kyonggi University.
 Supports challenge management, individual/team scoreboards, and isolated per-participant Docker instances.
@@ -9,7 +9,7 @@ Supports challenge management, individual/team scoreboards, and isolated per-par
 
 ### Production
 
-Requires Docker Engine, Docker Compose, OpenSSL, and a domain pointed at the server.
+Requires Docker Engine with BuildKit, Docker Compose, OpenSSL, Nginx, and a domain pointed at the server.
 Open ports 80/443 and the instance port range specified in `config/instancer.env` on your firewall.
 
 ```bash
@@ -18,7 +18,7 @@ cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com 202312345
 ```
 
-Legacy DB files do not migrate automatically. Before the first transition, follow the [filesystem migration guide](docs/filesystem-migration.ko.md): stop writers, back up DB and files together, Expand, copy and verify once, then Contract. Ordinary installation or deployment commands do not replace this procedure.
+This prepares secrets in `.env.prod.local` and the server-specific Compose file. Follow the [filesystem migration guide](docs/filesystem-migration.ko.md) for database transition and upload permissions, then the [Blue-Green deployment guide](docs/blue-green-deploy.ko.md) for Nginx setup, and run `./scripts/deploy-prod.sh`.
 Participants use Kyonggi University school accounts. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated). For fixed credentials independent of student IDs, configure the [master account](#master-account).
 
 After installation, complete the initial setup in order:
@@ -38,7 +38,7 @@ DISCORD_SOLVE_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```
 
 ```bash
-docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
+./scripts/deploy-prod.sh
 ```
 
 ### Local development
@@ -79,7 +79,7 @@ MASTER_PASSWORD=
 
 Bootstrap creates a User with `loginId=__master__`, nickname `관리자`, and ADMIN role, preserving an existing master. Actual credentials remain in environment variables. Enter them in the shared `/login` form; a matching master ID never falls through to school authentication after a password failure.
 
-Restart the app to apply environment changes. Changing or removing either credential invalidates prior master sessions. The nickname remains editable, while deletion and demotion are blocked. Preserve the existing master User.id as part of the filesystem migration.
+Apply production configuration with `./scripts/deploy-prod.sh`. Changing or removing either credential invalidates prior master sessions. The nickname remains editable, while deletion and demotion are blocked. Follow the [migration guide](docs/filesystem-migration.ko.md) to preserve the existing master User.id during migration.
 
 ## Challenge packaging
 
@@ -99,7 +99,7 @@ Public File accepts arbitrary file formats and downloads as an application/octet
 
 ## Stack
 
-Next.js · TypeScript · PostgreSQL 16 · Prisma · Docker · Caddy
+Next.js · TypeScript · PostgreSQL 16 · Prisma · Docker · Nginx
 
 ## License
 
