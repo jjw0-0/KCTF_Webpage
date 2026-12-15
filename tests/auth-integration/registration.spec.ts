@@ -20,9 +20,7 @@ async function schoolSignIn(api: APIRequestContext, loginId = '202600001') {
   expect((await signIn(api, { ticket: login.ticket })).url).not.toContain('error=');
 }
 async function admin(api: APIRequestContext) {
-  const response = await api.post('/api/kgu/login', { data: { loginId: 'e2e_admin', password: 'e2e-password-123' } });
-  expect(response.status()).toBe(200);
-  await signIn(api, { ticket: (await response.json()).ticket });
+  await signIn(api, { username: process.env.AUTH_TEST_MASTER_USERNAME ?? 'fixture.master@example.test', password: 'master-password-fixture-123' });
   expect((await (await api.get('/api/auth/session')).json()).user.role).toBe('ADMIN');
 }
 async function settings(api: APIRequestContext, values: object = {}) {

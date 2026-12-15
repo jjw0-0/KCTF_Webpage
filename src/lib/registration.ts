@@ -61,10 +61,6 @@ async function ensureStudentUser(tx: Prisma.TransactionClient, studentId: string
   });
 }
 
-export async function issueAdminLoginTicket(userId: string, username: string) {
-  return withRegistrationLock(async (tx) => createTicket(tx, null, username, userId));
-}
-
 export async function admitSchoolIdentity(identity: { studentId: string; realName: string }, checkedPolicyVersion: Date, barunApproved: boolean) {
   return withRegistrationLock(async (tx) => {
     const settings = await tx.registrationSettings.findUniqueOrThrow({ where: { id: 'default' } });
@@ -139,10 +135,7 @@ export async function consumeSchoolLoginTicket(token: string) {
     const user = await tx.user.findUnique({ where: { id: ticket.userId }, include: { registration: true } });
     await tx.schoolLoginTicket.delete({ where: { id: ticket.id } });
     if (!user) return null;
-    // AdminAccount login ticket (studentId === null)
-    if (!ticket.studentId) {
-      return user.role === 'ADMIN' ? user : null;
-    }
+    if (!ticket.studentId || user.loginId === '__master__') return null;
     return user.studentId === ticket.studentId && user.registration?.status === 'APPROVED' ? user : null;
   });
 }

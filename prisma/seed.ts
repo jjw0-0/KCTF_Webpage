@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
 
@@ -30,25 +29,8 @@ async function main() {
     }
   }
 
-  const adminLoginId = process.env.ADMIN_LOGIN_ID?.trim();
-  const adminLoginPassword = process.env.ADMIN_LOGIN_PASSWORD;
-  if (adminLoginId && adminLoginPassword) {
-    const passwordHash = await bcrypt.hash(adminLoginPassword, 10);
-    const existingAdmin = await prisma.adminAccount.findUnique({ where: { loginId: adminLoginId } });
-    if (existingAdmin) {
-      await prisma.adminAccount.update({ where: { id: existingAdmin.id }, data: { passwordHash } });
-      await prisma.user.update({ where: { id: existingAdmin.userId }, data: { role: 'ADMIN' } });
-    } else {
-      await prisma.user.create({
-        data: {
-          username: adminLoginId,
-          role: 'ADMIN',
-          adminAccount: { create: { loginId: adminLoginId, passwordHash } },
-        },
-      });
-    }
-    console.log(`Configured admin account loginId=${adminLoginId}.`);
-  }
+  await prisma.user.upsert({ where: { loginId: '__master__' },
+    create: { loginId: '__master__', username: '관리자', role: 'ADMIN' }, update: {} });
 
   console.log('Seed complete. No default CTF created; create the first season in Admin.');
 }

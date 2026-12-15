@@ -7,7 +7,7 @@ import { consumeSchoolLoginTicket } from '@/lib/registration';
 import { prisma } from '@/lib/prisma';
 import { consumeRateLimit, getRateLimitAddress } from '@/lib/rate-limit';
 import { authenticateMaster } from '@/lib/master-auth';
-import { isMasterSessionValid, isMasterUsername, MASTER_USER_ID } from '@/lib/master-account';
+import { isMasterSessionValid, isMasterUsername, MASTER_LOGIN_ID } from '@/lib/master-account';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -33,7 +33,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       } else if (typeof rawCredentials.ticket === 'string') {
         user = await consumeSchoolLoginTicket(rawCredentials.ticket);
       }
-      if (user?.id === MASTER_USER_ID && !masterCredentialVersion) user = null;
+      if (user?.loginId === MASTER_LOGIN_ID && !masterCredentialVersion) user = null;
       if (!user) {
         recordServerLog({ level: 'WARN', source: 'AUTH', action: 'AUTH_LOGIN_FAILED', actor: 'anonymous', request,
           path: '/api/auth/callback/credentials', statusCode: 401, message: '로그인 인증 실패' });
@@ -54,14 +54,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id as string;
         token.masterCredentialVersion = user.masterCredentialVersion;
       }
-      if (!isMasterSessionValid({ id: token.id, masterCredentialVersion: token.masterCredentialVersion })) return null;
       if (!token.id) return null;
       const current = await prisma.user.findUnique({ where: { id: String(token.id) },
-        select: { role: true, username: true, email: true, studentId: true, passwordHash: true,
-          adminAccount: { select: { id: true } }, registration: { select: { status: true } } } });
+        select: { role: true, username: true, email: true, loginId: true, registration: { select: { status: true } } } });
       if (!current) return null;
-      if (token.id === MASTER_USER_ID && (current.role !== 'ADMIN' || current.email || current.studentId
-        || current.passwordHash || current.adminAccount || current.registration)) return null;
+      if (current.loginId === MASTER_LOGIN_ID) {
+        if (current.role !== 'ADMIN' || !isMasterSessionValid({ master: true, masterCredentialVersion: token.masterCredentialVersion })) return null;
+      } else if (token.masterCredentialVersion !== undefined) return null;
       token.role = current.role;
       token.username = current.username;
       token.name = current.username;

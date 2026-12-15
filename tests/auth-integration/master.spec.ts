@@ -21,6 +21,8 @@ async function signIn(api: APIRequestContext, values: Record<string, string>) {
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ 'x-forwarded-for': `198.51.100.${address++}` });
   await db.user.deleteMany({ where: { OR: [{ id: MASTER_USER_ID }, { email: 'collision@master.test' }] } });
+  await db.user.deleteMany({ where: { loginId: '__master__' } });
+  await db.user.create({ data: { id: MASTER_USER_ID, loginId: '__master__', username: '관리자', role: 'ADMIN' } });
   await db.registrationSettings.upsert({ where: { id: 'default' }, create: {}, update: { enabled: false } });
   await fetch('http://127.0.0.1:7101/test/reset');
 });
@@ -45,7 +47,7 @@ test('one shared login form authenticates master without forwarding credentials 
   await page.getByLabel('비밀번호', { exact: true }).fill('incorrect-password-123');
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page.locator('form').getByRole('alert')).toHaveText('아이디 또는 비밀번호가 올바르지 않습니다.');
-  expect(await db.user.findUnique({ where: { id: MASTER_USER_ID } })).toBeNull();
+  expect((await db.user.findUnique({ where: { id: MASTER_USER_ID } }))?.role).toBe('ADMIN');
   await page.getByLabel('비밀번호', { exact: true }).fill(credentials.password);
   await page.getByRole('button', { name: '로그인', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -88,14 +90,14 @@ test('ordinary accounts use the same form and legacy master query does not chang
 test('nickname collisions never promote participants and other administrators cannot delete or demote master', async ({ page }) => {
   const request = page.context().request;
   const participant = await db.user.create({ data: { email: 'collision@master.test', username: masterUsername } });
-  expect((await signIn(request, credentials)).url).toContain('CredentialsSignin');
+  expect((await signIn(request, credentials)).url).not.toContain('error=');
   expect((await db.user.findUniqueOrThrow({ where: { id: participant.id } })).role).toBe('USER');
-  expect(await db.user.findUnique({ where: { id: MASTER_USER_ID } })).toBeNull();
+  expect((await db.user.findUnique({ where: { id: MASTER_USER_ID } }))?.role).toBe('ADMIN');
   await db.user.update({ where: { id: participant.id }, data: { username: 'collision_participant' } });
   await signIn(request, credentials);
-  const login = await request.post('/api/kgu/login', { data: { loginId: 'e2e_admin', password: 'e2e-password-123' } });
-  const { ticket } = await login.json();
-  await signIn(request, { ticket });
+  const otherAdmin = await db.user.findUniqueOrThrow({ where: { email: 'e2e-admin@example.test' } });
+  const cookie = await encode({ secret: 'admission-test-only-session-secret-123456789', salt: 'authjs.session-token', token: { id: otherAdmin.id } });
+  await page.context().addCookies([{ name: 'authjs.session-token', value: cookie, domain: '127.0.0.1', path: '/' }]);
   expect((await request.patch('/api/admin/users', { data: { id: MASTER_USER_ID, role: 'USER' } })).status()).toBe(400);
   expect((await request.delete(`/api/admin/users?id=${MASTER_USER_ID}`)).status()).toBe(400);
   expect((await db.user.findUniqueOrThrow({ where: { id: MASTER_USER_ID } })).role).toBe('ADMIN');
@@ -117,12 +119,12 @@ test('unversioned or rotated master cookies are rejected and master attempts are
   expect((await signIn(request, credentials)).url).toContain('CredentialsSignin');
 });
 
-test('deleted users and master identities linked to a database administrator lose their sessions', async ({ request }) => {
+test('deleted or demoted master identities lose their sessions', async ({ request }) => {
   await signIn(request, credentials);
-  await db.adminAccount.create({ data: { loginId: 'linked_master_fixture', passwordHash: 'unused', userId: MASTER_USER_ID } });
+  await db.user.update({ where: { id: MASTER_USER_ID }, data: { role: 'USER' } });
   expect(await (await request.get('/api/auth/session')).json()).toBeNull();
   expect((await signIn(request, credentials)).url).toContain('CredentialsSignin');
-  await db.adminAccount.delete({ where: { loginId: 'linked_master_fixture' } });
+  await db.user.update({ where: { id: MASTER_USER_ID }, data: { role: 'ADMIN' } });
   await signIn(request, credentials);
   await db.user.delete({ where: { id: MASTER_USER_ID } });
   expect(await (await request.get('/api/auth/session')).json()).toBeNull();
@@ -130,7 +132,7 @@ test('deleted users and master identities linked to a database administrator los
 });
 
 test('administrator seed is idempotent and cannot take over a participant nickname', async () => {
-  const loginId = 'seed_fixture_admin';
+  const loginId = '__master__';
   const seed = () => promisify(execFile)(process.execPath, ['--import', 'tsx', 'prisma/seed.ts'], {
     env: { ...process.env, DATABASE_URL: 'postgresql://kctf_test:kctf_test@127.0.0.1:5433/kctf_test',
       ADMIN_STUDENT_IDS: '', ADMIN_LOGIN_ID: loginId, ADMIN_LOGIN_PASSWORD: 'seed-password-fixture-123' },
@@ -138,13 +140,13 @@ test('administrator seed is idempotent and cannot take over a participant nickna
   await db.user.deleteMany({ where: { username: loginId } });
   try {
     await seed();
-    const original = await db.adminAccount.findUniqueOrThrow({ where: { loginId } });
+    const original = await db.user.findUniqueOrThrow({ where: { loginId } });
     await seed();
-    expect((await db.adminAccount.findUniqueOrThrow({ where: { loginId } })).userId).toBe(original.userId);
-    await db.user.delete({ where: { id: original.userId } });
-    const participant = await db.user.create({ data: { username: loginId } });
+    expect((await db.user.findUniqueOrThrow({ where: { loginId } })).id).toBe(original.id);
+    await db.user.delete({ where: { id: original.id } });
+    const participant = await db.user.create({ data: { username: '관리자' } });
     expect(await seed().then(() => true, () => false)).toBe(false);
     expect((await db.user.findUniqueOrThrow({ where: { id: participant.id } })).role).toBe('USER');
-    expect(await db.adminAccount.findUnique({ where: { loginId } })).toBeNull();
-  } finally { await db.user.deleteMany({ where: { username: loginId } }); }
+    expect(await db.user.findUnique({ where: { loginId } })).toBeNull();
+  } finally { await db.user.deleteMany({ where: { OR: [{ username: loginId }, { username: '관리자' }] } }); }
 });

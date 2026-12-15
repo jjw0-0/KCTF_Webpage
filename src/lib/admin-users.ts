@@ -11,6 +11,7 @@ export async function getAdminUsers() {
       select: {
         id: true,
         username: true,
+        loginId: true,
         email: true,
         role: true,
         teamMemberships: {
