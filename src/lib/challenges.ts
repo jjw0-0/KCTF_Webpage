@@ -1,6 +1,6 @@
 // Checked
 import { unstable_cache } from 'next/cache';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { prisma } from '@/lib/prisma';
 import { Challenge } from '@/lib/platform-data';
@@ -47,8 +47,8 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
   try {
     const ctfId = targetCtfId ?? await getActiveCtfId();
     const owner = userId ? await resolveOwner(userId).catch(() => null) : null;
-    const rows = await prisma.challenge.findMany({
-      where: { ctfId, isVisible: true, category: { isVisible: true } },
+    const challengeQuery = prisma.challenge.findMany({
+      where: { ctfId, ...visibleChallengeWhere },
       select: {
         id: true,
         title: true,
@@ -71,13 +71,20 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
         deploymentStatus: true,
         connectionType: true,
         connectionUrl: true,
-        solves: { where: { ownerKey: owner?.key ?? '' }, select: { id: true } },
         _count: { select: { solves: { where: { user: { role: 'USER' } } } } },
       },
       orderBy: [{ category: { sortOrder: 'asc' } }, { points: 'asc' }, { title: 'asc' }],
     });
 
-    const solvedIds = new Set(rows.filter((r) => r.solves.length > 0).map((r) => r.id));
+    // A previously solved prerequisite still counts after it is hidden.
+    const [rows, solves] = await Promise.all([
+      challengeQuery,
+      owner ? prisma.solve.findMany({
+        where: { ownerKey: owner.key, challenge: { ctfId } },
+        select: { challengeId: true },
+      }) : [],
+    ]);
+    const solvedIds = new Set(solves.map((solve) => solve.challengeId));
     const titleById = new Map(rows.map((r) => [r.id, r.title]));
 
     return rows.map((challenge) => {
@@ -96,7 +103,7 @@ export async function getChallenges(userId?: string, targetCtfId?: string): Prom
         points: calculateChallengePoints(challenge, challenge._count.solves),
         solves: challenge._count.solves,
         difficulty: challenge.difficulty,
-        solved: challenge.solves.length > 0,
+        solved: solvedIds.has(challenge.id),
         locked,
         requiredChallenges: locked ? requiredChallenges : undefined,
         tags: challenge.tags,

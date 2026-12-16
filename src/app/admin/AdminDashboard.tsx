@@ -23,6 +23,7 @@ type NavItem = 'event' | 'users' | 'registration' | 'categories' | 'challenges' 
 type Users = Awaited<ReturnType<typeof import('@/lib/admin-users').getAdminUsers>>;
 type ChallengeForm = {
   title: string;
+  visible: boolean;
   description: string;
   author: string;
   categoryId: string;
@@ -53,6 +54,7 @@ const navItems: { id: NavItem; label: string }[] = [
 function emptyChallenge(categoryId = ''): ChallengeForm {
   return {
     title: '',
+    visible: true,
     description: '',
     author: '',
     categoryId,
@@ -162,6 +164,7 @@ export default function AdminDashboard({
     challenges.filter((challenge) => challenge.categoryId === category.id).length,
   ])), [categories, challenges]);
   const editingChallenge = challenges.find((challenge) => challenge.id === editingChallengeId);
+  const hiddenCategoryIds = new Set(categories.filter((category) => !category.visible).map((category) => category.id));
   const isChallengeDirty = useMemo(() => isChallengeEditorOpen && (
     (Object.keys(challengeForm) as (keyof ChallengeForm)[]).some((key) => challengeForm[key] !== initialChallengeForm[key])
     || challengeFile !== null
@@ -317,6 +320,7 @@ export default function AdminDashboard({
     if (!(await confirmDiscardChallengeChanges())) return;
     const nextForm: ChallengeForm = {
       title: challenge.title,
+      visible: challenge.visible,
       description: challenge.description,
       author: challenge.author,
       categoryId: challenge.categoryId,
@@ -463,7 +467,7 @@ export default function AdminDashboard({
           tags: current?.tags ?? [],
           instanceSlug: current?.instanceSlug ?? '',
           fileUrl: current?.fileUrl ?? '',
-          visible: current?.visible ?? true,
+          visible: current && challengeForm.visible === initialChallengeForm.visible ? undefined : challengeForm.visible,
         };
       const form = new FormData();
       form.set('payload', JSON.stringify(input));
@@ -505,6 +509,29 @@ export default function AdminDashboard({
       resetChallengeForm();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '문제를 저장하지 못했습니다.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const toggleChallengeVisibility = async (challenge: AdminChallenge) => {
+    setIsSaving(true);
+    try {
+      const response = await fetch(`/api/admin/challenges/${encodeURIComponent(challenge.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visible: !challenge.visible }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? '문제 공개 상태를 변경하지 못했습니다.');
+      setChallenges((items) => items.map((item) => item.id === challenge.id ? { ...item, visible: payload.visible } : item));
+      if (payload.visible && (isDirty || hiddenCategoryIds.has(challenge.categoryId))) {
+        setNotice(`“${challenge.title}” 공개를 설정했습니다. 카테고리도 공개해야 참가자에게 보입니다.`);
+      } else {
+        setNotice(`“${challenge.title}” 문제를 ${payload.visible ? '공개했습니다.' : '숨겼습니다.'}`);
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '문제 공개 상태를 변경하지 못했습니다.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -719,7 +746,7 @@ export default function AdminDashboard({
         {activeNav === 'challenges' && (
           <section ref={challengeEditorRef} className="admin-panel challenge-admin-panel">
             <div className="admin-panel-heading challenge-list-heading">
-              <div><h3>문제 목록</h3><p>{challenges.length}개 문제</p></div>
+              <div><h3>문제 목록</h3><p>{challenges.length}개 문제 · 숨겨도 기존 풀이와 점수는 유지됩니다.</p></div>
               <button type="button" className="challenge-add-button" aria-expanded={isChallengeEditorOpen} aria-controls="challenge-editor" onClick={() => void addChallenge()}>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
                 문제 추가하기
@@ -731,6 +758,12 @@ export default function AdminDashboard({
               <div id="challenge-editor" className="challenge-editor">
                 <div className="challenge-editor-heading">
                   <div><h4>{editingChallengeId ? '문제 수정' : '문제 추가'}</h4></div>
+                  <label className="visibility-toggle">
+                    <input type="checkbox" aria-label="문제 공개" checked={challengeForm.visible} disabled={isSaving}
+                      onChange={(event) => setChallengeForm({ ...challengeForm, visible: event.target.checked })} />
+                    <span aria-hidden="true" />
+                    <b>{challengeForm.visible ? '공개' : '숨김'}</b>
+                  </label>
                   <button type="button" className="challenge-editor-close" onClick={() => void closeChallengeEditor()} aria-label={`${editingChallengeId ? '문제 수정' : '문제 추가'} 닫기`}>
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" /></svg>
                   </button>
@@ -982,10 +1015,14 @@ export default function AdminDashboard({
               {challenges.map((challenge) => (
                 <article key={challenge.id}>
                   <div className="challenge-list-copy">
-                    <span>{challenge.category}</span>
+                    <span>
+                      {challenge.category}
+                      {isDirty ? ' · 카테고리 변경 미저장' : hiddenCategoryIds.has(challenge.categoryId) && ' · 카테고리 숨김'}
+                    </span>
                     <div className="challenge-list-title-line">
                       <strong>{challenge.title}</strong>
                       <div className="challenge-list-meta">
+                        <small className={challenge.visible ? undefined : 'challenge-hidden'}>{challenge.visible ? '공개' : '숨김'}</small>
                         <small>{challenge.currentPoints} / {challenge.points} PTS</small>
                         <small>{challenge.solves} SOLVES</small>
                         <small>{challenge.scoringMode}</small>
@@ -999,7 +1036,13 @@ export default function AdminDashboard({
                       </details>
                     )}
                   </div>
-                  <div className="challenge-list-actions"><button type="button" onClick={() => void editChallenge(challenge)}>수정</button><button type="button" className="danger" disabled={isSaving} onClick={() => void deleteChallenge(challenge)}>삭제</button></div>
+                  <div className="challenge-list-actions">
+                    <button type="button" disabled={isSaving || editingChallengeId === challenge.id} onClick={() => void toggleChallengeVisibility(challenge)}>
+                      {challenge.visible ? '숨기기' : '공개하기'}
+                    </button>
+                    <button type="button" disabled={isSaving} onClick={() => void editChallenge(challenge)}>수정</button>
+                    <button type="button" className="danger" disabled={isSaving} onClick={() => void deleteChallenge(challenge)}>삭제</button>
+                  </div>
                 </article>
               ))}
             </div>

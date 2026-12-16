@@ -1,7 +1,7 @@
 import type { Session } from 'next-auth';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { resolveOwner } from '@/lib/ownership';
 import { hasSolvedAllPrerequisites } from '@/lib/prerequisites';
@@ -12,8 +12,7 @@ export async function assertChallengeFileAccess(session: Session | null, id: str
   if (session.user.registrationStatus !== 'APPROVED') throw new HttpError(403, '가입 승인이 필요합니다.');
   const ctfId = await getActiveCtfId();
   const admin = session.user.role === 'ADMIN';
-  const challenge = await tx.challenge.findFirst({ where: { id, ctfId,
-    ...(!admin ? { isVisible: true, category: { isVisible: true } } : {}) },
+  const challenge = await tx.challenge.findFirst({ where: { id, ctfId, ...(!admin ? visibleChallengeWhere : {}) },
     select: { id: true, prerequisiteIds: true, attachmentFileId: true } });
   if (!challenge) throw new HttpError(404, '문제를 찾을 수 없습니다.');
   if (!admin) {

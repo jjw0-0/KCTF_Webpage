@@ -81,6 +81,12 @@ Bootstrap creates a User with `loginId=__master__`, nickname `관리자`, and AD
 
 Restart the app to apply environment changes. Changing or removing either credential invalidates prior master sessions. The nickname remains editable, while deletion and demotion are blocked. Preserve the existing master User.id as part of the filesystem migration.
 
+## Challenge visibility
+
+In **Admin → 문제 관리**, select **숨기기** (hide) or **공개하기** (publish) to apply the change immediately. New challenges default to public. To prepare a challenge in advance, switch to **숨김** (hidden) in the editor before saving. The category must also be public for participants to see the challenge.
+
+Hidden challenges disappear from the board, archive, and individual and team solve lists. Participants cannot download attachments, submit answers, or start new instances for them. Existing points and solves remain intact, and running instances stay active. A prerequisite solved before it was hidden still counts toward unlocking later challenges.
+
 ## Challenge packaging
 
 Public File accepts arbitrary file formats and downloads as an application/octet-stream attachment. Private deployment files remain ZIP-only. Default limits are 100MB and 500MB, configurable through environment variables.

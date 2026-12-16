@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { getTcpCommand, safeResourceUrl } from './challenge-media.ts';
 
-export const challengeInputSchema = z.object({
+export const challengeUpdateSchema = z.object({
   title: z.string().trim().min(2).max(80),
   summary: z.string().trim().max(300).default(''),
   description: z.string().trim().min(1).max(10_000),
@@ -29,7 +29,7 @@ export const challengeInputSchema = z.object({
   connectionType: z.enum(['HTTP', 'TCP']).default('HTTP'),
   connectionUrl: z.string().trim().max(2048)
     .default(''),
-  visible: z.boolean().default(true),
+  visible: z.boolean().optional(),
 }).superRefine((value, context) => {
   if (value.usesVm && value.connectionUrl) {
     context.addIssue({ code: 'custom', path: ['connectionUrl'], message: 'Instance 사용과 직접 URL은 동시에 설정할 수 없습니다.' });
@@ -58,6 +58,9 @@ export const challengeInputSchema = z.object({
     context.addIssue({ code: 'custom', path: ['minimumPoints'], message: '최저 점수는 시작 점수보다 낮아야 합니다.' });
   }
 });
+
+// Only a new challenge defaults to public. An unrelated edit must preserve visibility.
+export const challengeInputSchema = challengeUpdateSchema.safeExtend({ visible: z.boolean().default(true) });
 
 export function deriveChallengeSummary(description: string) {
   return description
