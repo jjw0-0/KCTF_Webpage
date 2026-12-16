@@ -31,7 +31,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@uiw/react-md-editor": "^4.2.7",
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.3",
     "busboy": "^1.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/bcryptjs": "^2.4.6",
+    "@types/bcryptjs": "^3.0.0",
     "@types/busboy": "^1.5.5",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
