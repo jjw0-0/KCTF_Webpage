@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { createRemoteInstance, destroyRemoteInstance } from '@/lib/instancer';
 import { dynamicFlag, resolveOwner } from '@/lib/ownership';
@@ -72,6 +72,15 @@ export async function GET(request: NextRequest) {
       },
     });
     return clearInstanceCookie(NextResponse.json({ instance: null }));
+  }
+
+  const challenge = await prisma.challenge.findFirst({
+    where: { id: instance.challengeId, ctfId: await getActiveCtfId(), ...visibleChallengeWhere },
+    select: { id: true },
+  });
+  if (!challenge) {
+    // Preserve the replacement prompt without sharing a hidden instance's connection details.
+    return clearInstanceCookie(NextResponse.json({ instance: { hidden: true } }));
   }
 
   return setInstanceCookie(NextResponse.json({
@@ -163,8 +172,7 @@ export async function POST(request: NextRequest) {
     where: {
       id: parsed.data.challengeId,
       ctfId: (await getActiveCtfId()),
-      isVisible: true,
-      category: { isVisible: true },
+      ...visibleChallengeWhere,
       usesVm: true,
       instanceSlug: { not: null },
       deploymentStatus: 'READY',

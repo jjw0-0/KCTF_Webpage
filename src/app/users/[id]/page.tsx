@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import ProfileImage from '@/components/ProfileImage';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getLeaderboard } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 
@@ -11,6 +11,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const ctfId = await getActiveCtfId();
+  const visibleChallenges = { ctfId, ...visibleChallengeWhere };
   const [user, leaderboard, challengeCount] = await Promise.all([
     prisma.user.findFirst({
       where: { role: 'USER', OR: [{ username: id }, { id }] },
@@ -20,12 +22,12 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         avatarFileId: true,
         updatedAt: true,
         teamMemberships: {
-          where: { team: { ctfId: (await getActiveCtfId()) } },
+          where: { team: { ctfId } },
           take: 1,
           select: { team: { select: { id: true, name: true } } },
         },
         solves: {
-          where: { challenge: { ctfId: (await getActiveCtfId()) } },
+          where: { challenge: visibleChallenges },
           orderBy: { solvedAt: 'desc' },
           select: {
             id: true,
@@ -37,7 +39,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       },
     }),
     getLeaderboard(),
-    prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
+    prisma.challenge.count({ where: visibleChallenges }),
   ]);
   if (!user) notFound();
 

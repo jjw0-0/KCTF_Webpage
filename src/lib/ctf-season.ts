@@ -36,7 +36,9 @@ export async function getActiveCtfId(): Promise<string> {
   return id;
 }
 
-export async function listCtfs() {
+export const visibleChallengeWhere = { isVisible: true, category: { isVisible: true } };
+
+export async function listCtfs({ visibleOnly = false } = {}) {
   return prisma.cTF.findMany({
     orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
     select: {
@@ -52,7 +54,7 @@ export async function listCtfs() {
       createdAt: true,
       _count: {
         select: {
-          challenges: true,
+          challenges: visibleOnly ? { where: visibleChallengeWhere } : true,
           categories: true,
           teams: true,
         },

@@ -20,7 +20,7 @@ const statusLabels: Record<string, string> = {
 
 export default async function ArchiveHubPage({ searchParams }: ArchiveHubProps) {
   const { status: filter = 'ALL' } = await searchParams;
-  const seasons = await listCtfs();
+  const seasons = await listCtfs({ visibleOnly: true });
 
   const visibleSeasons = seasons.filter((s) => s.status !== 'DRAFT' || s.isActive);
   const filtered = visibleSeasons.filter((season) => {

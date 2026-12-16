@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useConfirmDialog } from '@/components/ConfirmDialog';
 import { getTcpCommand } from '@/lib/challenge-media';
 
-type Instance = { challengeId: string; url: string; accessToken: string; expiresAt: string };
+type Instance = { challengeId: string; url: string; accessToken: string; expiresAt: string } | { hidden: true };
 type InstanceStatus = { instance: Instance | null; requiresLogin: boolean };
 
 async function requestInstanceStatus(): Promise<InstanceStatus> {
@@ -121,10 +121,10 @@ export default function InstanceControl({ challengeId, connectionType, enabled }
     }
   };
 
-  const isCurrent = instance?.challengeId === challengeId;
+  const isCurrent = instance && 'challengeId' in instance && instance.challengeId === challengeId;
   const tcpCommand = isCurrent && connectionType === 'TCP' ? getTcpCommand(instance.url) : undefined;
-  const authenticatedTcpCommand = tcpCommand && instance ? `(printf 'KCTF_TOKEN ${instance.accessToken}\\n'; cat) | ${tcpCommand}` : undefined;
-  const instanceUrl = instance?.url.split('?')[0];
+  const authenticatedTcpCommand = tcpCommand && isCurrent ? `(printf 'KCTF_TOKEN ${instance.accessToken}\\n'; cat) | ${tcpCommand}` : undefined;
+  const instanceUrl = isCurrent ? instance.url.split('?')[0] : undefined;
   const copyValue = authenticatedTcpCommand ?? instanceUrl;
 
   const copyAddress = async () => {

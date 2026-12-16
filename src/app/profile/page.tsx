@@ -6,7 +6,7 @@ import PageLayout from '@/components/PageLayout';
 import { MAX_AVATAR_BYTES } from '@/lib/uploads';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ProfileNickname from '@/components/ProfileNickname';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getLeaderboard } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 import { resolveOwner } from '@/lib/ownership';
@@ -19,17 +19,23 @@ export default async function ProfilePage() {
   if (session.user.registrationStatus !== 'APPROVED') redirect('/registration-status');
   const owner = await resolveOwner(session.user.id);
 
-  const [solves, challengeCount, leaderboard, user] = await Promise.all([
+  const ctfId = await getActiveCtfId();
+  const visibleChallenges = { ctfId, ...visibleChallengeWhere };
+  const [solves, totals, challengeCount, leaderboard, user] = await Promise.all([
     prisma.solve.findMany({
-      where: { ownerKey: owner.key, challenge: { ctfId: (await getActiveCtfId()) } },
-      include: { challenge: { include: { category: { select: { name: true } } } } },
+      where: { ownerKey: owner.key, challenge: visibleChallenges },
+      select: {
+        id: true, points: true, solvedAt: true,
+        challenge: { select: { title: true, category: { select: { name: true } } } },
+      },
       orderBy: { solvedAt: 'desc' },
     }),
-    prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
+    prisma.solve.aggregate({ where: { ownerKey: owner.key, challenge: { ctfId } }, _sum: { points: true } }),
+    prisma.challenge.count({ where: visibleChallenges }),
     getLeaderboard(),
     prisma.user.findUnique({ where: { id: session.user.id }, select: { avatarFileId: true, realName: true, studentId: true } }),
   ]);
-  const score = solves.reduce((total, solve) => total + solve.points, 0);
+  const score = totals._sum.points ?? 0;
   const leaderboardId = owner.teamId ? owner.key : session.user.id;
   const rank = leaderboard.find((entry) => entry.userId === leaderboardId)?.rank;
   const initials = session.user.username.slice(0, 2).toUpperCase();

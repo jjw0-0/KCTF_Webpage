@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import PageLayout from '@/components/PageLayout';
 import ProfileImage from '@/components/ProfileImage';
 import ScoreHistoryChart from '@/components/ScoreHistoryChart';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getLeaderboard, getScoreHistory } from '@/lib/challenges';
 import { prisma } from '@/lib/prisma';
 
@@ -27,6 +27,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           },
         },
         solves: {
+          where: { challenge: visibleChallengeWhere },
           orderBy: { solvedAt: 'desc' },
           select: {
             id: true,
