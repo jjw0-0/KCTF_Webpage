@@ -215,6 +215,6 @@ nginx -s reload
 
 기본 nextjs UID 1001의 컨테이너에서 잘못된 master 권한은 Fatal Error와 종료 코드 1로 중단되고, 정상 권한으로 복원하면 readiness가 200이 되는 것도 확인했다.
 
-## 이전 완료 후 배포
+## 이후 앱 배포
 
-최초 파일 이전과 실제 서비스 확인을 끝낸 뒤 [Blue-Green 배포·롤백](blue-green-deploy.ko.md)을 적용한다. 이전 스키마의 앱으로 복귀할 때에는 일반 색상 롤백 대신 위 DB·파일 쌍 복원 절차를 사용한다.
+기본 Caddy 설치와 기존 프록시 사용 방식은 [운영 가이드](operations.ko.md)를 따른다. 기존 프록시에서 두 앱을 수동으로 교대할 때에는 [Blue-Green 예제](blue-green-deploy.ko.md)를 참고한다. 배포 스크립트는 프록시 설정·프로세스를 제어하지 않는다.

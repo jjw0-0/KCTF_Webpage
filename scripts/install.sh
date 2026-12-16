@@ -49,8 +49,6 @@ if [ ! -e "$env_file" ]; then
     'MAX_DEPLOYMENT_FILE_MB=500' \
     'MAX_MEDIA_FILE_MB=10' \
     'UPLOAD_DIR=./uploads' \
-    'KCTF_BLUE_PORT=3333' \
-    'KCTF_GREEN_PORT=3334' \
     'KCTF_HOST_PORT=3333' > "$env_file"
 fi
 
@@ -60,11 +58,9 @@ chmod 755 data data/logs
 touch data/logs/access.jsonl
 chmod 644 data/logs/access.jsonl
 
-if [ ! -f docker-compose.server.yml ]; then
-  cp docker-compose.server.example.yml docker-compose.server.yml
-fi
-mkdir -p uploads
-printf '\nProduction configuration prepared for https://%s\n' "$domain"
-printf 'Follow docs/filesystem-migration.ko.md to prepare the shared upload directory, Nginx, and initial schema.\n'
-printf 'Then run ./scripts/deploy-prod.sh; later rollback uses --rollback.\n'
+./scripts/deploy-prod.sh
+docker compose --env-file "$env_file" -f docker-compose.prod.yml --profile bundled-proxy up -d caddy
+
+printf '\nKCTF is starting at https://%s\n' "$domain"
+printf 'Open the instance ports from config/instancer.env in the host firewall.\n'
 printf 'Generated secrets are stored in %s with owner-only permissions.\n' "$env_file"

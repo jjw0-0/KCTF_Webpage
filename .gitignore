@@ -60,4 +60,3 @@ CLAUDE.md
 /docker-compose.server.yml
 /uploads/*
 !/uploads/.gitkeep
-/.deploy/

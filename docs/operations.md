@@ -1,6 +1,6 @@
 # Operations
 
-Use the [filesystem guide](filesystem-migration.ko.md) for data migration and DB recovery, and the [Blue-Green guide](blue-green-deploy.ko.md) for Nginx, deployment and routine rollback. Single-app/Caddy commands below describe the earlier layout.
+For the first filesystem transition, follow the [migration and recovery procedure](filesystem-migration.ko.md). Ordinary migrate deploy does not copy legacy DB binaries.
 
 This guide reflects the current scripts in `scripts/` and `docker-compose.prod.yml`. Run commands from the repository root on the intended host.
 
@@ -48,6 +48,8 @@ To use a host-managed proxy, create `.env.prod.local` yourself before running th
 ./scripts/deploy-prod.sh
 ```
 
+`deploy-prod.sh` never edits, tests, reloads, starts or stops your proxy. It optionally loads `docker-compose.server.yml`; copy the [server example](../docker-compose.server.example.yml) only when needed. For manual Blue-Green preparation, see the [deployment guide](blue-green-deploy.ko.md).
+
 The app binds to `127.0.0.1:${KCTF_HOST_PORT:-3333}`. Configure either [host Caddy](../examples/reverse-proxy/Caddyfile) or [host Nginx](../examples/reverse-proxy/nginx.conf) to forward to it. The files under `examples/` are templates and are not loaded automatically. Replace domain and certificate paths, test the proxy configuration, then reload it. For access logs, create `/var/log/kctf`, grant write access to the selected proxy and read/traverse access (`chmod 755 /var/log/kctf`, log file `0644`) so the app container's `nextjs` user (UID 1001) can read `access.jsonl`, and set `KCTF_ACCESS_LOG_DIR=/var/log/kctf` in `.env.prod.local`; see the [proxy examples](../examples/reverse-proxy/README.md). This path does not start bundled Caddy; keep the host proxy's lifecycle separate.
 
 ## Updating and checking production
@@ -70,7 +72,7 @@ The migration image uses the Dockerfile's `migrate` target and the separate lock
 
 The Docker build retains Next.js compiler caches at `/app/.next/cache` in a BuildKit cache mount. Later builds on the same builder reuse the cache after source changes; no extra deploy flags are needed. Caches are separated by target architecture and shared access is locked during compilation. The first build starts with an empty cache, and removing the builder cache makes a later build cold again. The mount is not included in the final image. Host `.next/` output, including caches, is excluded from Git and the Docker build context.
 
-Review changes and database migrations, take a current PostgreSQL backup, then run `./scripts/deploy-prod.sh` on the approved revision. It builds the app, instancer, school API, migration and gateway images concurrently. After all builds succeed, one container runs `prisma migrate deploy` followed by `prisma db seed`, then PostgreSQL, instancer, school API and app start. Each stage prints its elapsed time in `[deploy]` logs; build or migration failures prevent service startup. It does **not** create or update the bundled Caddy container. Check the service state and health endpoint afterward:
+Review changes and database migrations, take a current PostgreSQL backup, then run `./scripts/deploy-prod.sh` on the approved revision. It builds the app, instancer, school API, migration and gateway images concurrently. After all builds succeed, it waits for PostgreSQL and checks the legacy-file migration guard. One container then runs `prisma migrate deploy` followed by `prisma db seed`, and instancer, school API and app start. Compose waits up to 300 seconds for service health. Each stage prints its elapsed time in `[deploy]` logs; build or migration failures prevent service startup. It does **not** create or update the bundled Caddy container. Check the service state and health endpoint afterward:
 
 ```bash
 docker compose --env-file .env.prod.local -f docker-compose.prod.yml ps
@@ -81,7 +83,7 @@ If `KCTF_HOST_PORT` differs, use that port in the check. Keep a database backup 
 
 ## Reviewed production deployment
 
-The manually dispatched [Deploy production workflow](../.github/workflows/deploy.yml) first verifies that the exact `Master` revision already has a successful push CI run; it does not repeat the full suite and therefore avoids duplicate Actions usage. GitHub pauses the SSH job for approval only when required reviewers are configured for the `production` environment. After CI evidence and any configured environment protections pass, the SSH step checks that the dispatch came from `Master`. It then requires the host's fetched `Master` tip to match the triggering commit, and the host checkout must be clean. The remote script saves a private PostgreSQL custom-format dump under the deploy user's `~/kctf-backups` (or `KCTF_BACKUP_DIR` if set on the host) before checking out that commit, running `deploy-prod.sh`, and probing the app's published loopback port. It prints the previous revision and backup path for recovery. A failed backup stops deployment. A failed migration or health check leaves the backup available for an operator to assess and recover; no automatic database rollback occurs.
+The manually dispatched [Deploy production workflow](../.github/workflows/deploy.yml) first verifies that the exact `Master` revision already has a successful push CI run; it does not repeat the full suite and therefore avoids duplicate Actions usage. GitHub pauses the SSH job for approval only when required reviewers are configured for the `production` environment. After CI evidence and any configured environment protections pass, the SSH step checks that the dispatch came from `Master`. It then requires the host's fetched `Master` tip to match the triggering commit, and the host checkout must be clean. The remote script saves a private PostgreSQL custom-format dump under the deploy user's `~/kctf-backups` (or `KCTF_BACKUP_DIR` if set on the host) before checking out that commit, running `deploy-prod.sh`, and waiting for app health through Compose. It prints the previous revision and backup path for recovery. A failed backup stops deployment. A failed migration or health check leaves the backup available for an operator to assess and recover; no automatic database rollback occurs.
 
 Before using the workflow for a production deployment, provision a dedicated deploy user with access to the repository checkout and Docker, and configure its `origin` to fetch the same repository. Complete the first install and verify `.env.prod.local` and the database are present. In GitHub **Settings → Environments → production**, configure required reviewers, prevent self-review if desired, and restrict deployment branches to `Master`. Add these **environment secrets**:
 

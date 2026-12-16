@@ -1,6 +1,6 @@
 # 운영 가이드
 
-현재 파일 이전·DB 복구는 [파일 저장소 가이드](filesystem-migration.ko.md), Nginx·배포·일반 롤백은 [Blue-Green 가이드](blue-green-deploy.ko.md)를 따릅니다. 아래 단일 app/Caddy 명령은 이전 구성에 대한 참고입니다.
+파일 저장소로 최초 전환할 때에는 먼저 [파일 이전·복구 절차](filesystem-migration.ko.md)를 따릅니다. 기존 DB 바이너리는 일반 migrate deploy만으로 이전되지 않습니다.
 
 이 가이드는 현재 `scripts/`의 스크립트와 `docker-compose.prod.yml`을 기준으로 합니다. 대상 호스트의 저장소 루트에서 명령을 실행하세요.
 
@@ -48,6 +48,8 @@
 ./scripts/deploy-prod.sh
 ```
 
+`deploy-prod.sh`는 프록시 설정 변경·검사·reload·시작·정지를 수행하지 않습니다. `docker-compose.server.yml`이 있으면 추가로 적용하며, 필요한 서버에서만 [예제](../docker-compose.server.example.yml)를 복사합니다. 두 앱을 수동으로 교대하려면 [Blue-Green 예제](blue-green-deploy.ko.md)를 참고하세요.
+
 앱은 `127.0.0.1:${KCTF_HOST_PORT:-3333}`에 바인딩됩니다. [호스트 Caddy](../examples/reverse-proxy/Caddyfile) 또는 [호스트 Nginx](../examples/reverse-proxy/nginx.conf)가 이 주소로 전달하도록 설정하세요. `examples/`의 파일은 템플릿이며 자동으로 불러오지 않습니다. 도메인과 인증서 경로를 바꾸고, 프록시 설정을 검사한 뒤 다시 불러오세요. 접근 로그를 사용하려면 `/var/log/kctf`를 만들고, 선택한 프록시에는 쓰기 권한을, 앱 컨테이너의 `nextjs` 사용자(UID 1001)에는 `access.jsonl`을 읽을 수 있는 읽기·디렉터리 탐색 권한을 부여하세요(디렉터리 `chmod 755 /var/log/kctf`, 로그 파일 `0644`). `.env.prod.local`에는 `KCTF_ACCESS_LOG_DIR=/var/log/kctf`를 설정합니다. [프록시 예제](../examples/reverse-proxy/README.md)를 참고하세요. 이 방식은 함께 제공되는 Caddy 컨테이너를 시작하지 않습니다. 호스트 프록시는 별도로 관리하세요.
 
 ## 운영 환경 업데이트 및 확인
@@ -72,7 +74,7 @@ Next.js 빌드 작업자는 기본적으로 최대 4개이며 CPU가 적은 호�
 
 Docker 빌드는 `/app/.next/cache`의 Next.js 컴파일 캐시를 BuildKit 캐시 마운트에 보관합니다. 같은 빌더에서 소스를 수정해 다시 빌드하면 캐시를 재사용하며, 배포 명령에 별도 옵션을 추가할 필요는 없습니다. 캐시는 대상 아키텍처별로 분리하고 컴파일 중에는 잠가 동시 빌드의 충돌을 방지합니다. 최초 빌드에는 캐시가 없고, 빌더 캐시를 삭제하면 다시 초기 빌드가 됩니다. 캐시 마운트는 최종 이미지에 포함되지 않습니다. 호스트의 `.next/` 전체는 캐시를 포함해 Git과 Docker 빌드 컨텍스트에서 제외됩니다.
 
-변경 사항과 데이터베이스 마이그레이션을 검토하고, 현재 PostgreSQL을 백업한 뒤 승인된 리비전에서 `./scripts/deploy-prod.sh`를 실행합니다. 이 스크립트는 앱, instancer, 학교 API, 마이그레이션 이미지와 게이트웨이 이미지를 병렬 빌드하고, 모두 성공하면 한 컨테이너에서 `prisma migrate deploy`와 `prisma db seed`를 실행한 다음 PostgreSQL, instancer, 학교 API, 앱을 시작합니다. 각 단계는 `[deploy]` 로그에 소요 시간을 출력하며, 빌드나 마이그레이션 실패 시 서비스 시작을 중단합니다. 함께 제공되는 Caddy 컨테이너는 생성하거나 업데이트하지 **않습니다**. 이후 서비스 상태와 상태 점검 엔드포인트를 확인하세요.
+변경 사항과 데이터베이스 마이그레이션을 검토하고, 현재 PostgreSQL을 백업한 뒤 승인된 리비전에서 `./scripts/deploy-prod.sh`를 실행합니다. 이 스크립트는 앱, instancer, 학교 API, 마이그레이션 이미지와 게이트웨이 이미지를 병렬 빌드하고, 모두 성공하면 PostgreSQL 준비와 최초 파일 이전 필요 여부를 확인합니다. 이어서 한 컨테이너에서 `prisma migrate deploy`와 `prisma db seed`를 실행한 뒤 instancer, 학교 API, 앱을 시작하고 최대 300초 동안 health를 기다립니다. 각 단계는 `[deploy]` 로그에 소요 시간을 출력하며, 빌드나 마이그레이션 실패 시 서비스 시작을 중단합니다. 함께 제공되는 Caddy 컨테이너는 생성하거나 업데이트하지 **않습니다**. 이후 서비스 상태와 상태 점검 엔드포인트를 확인하세요.
 
 ```bash
 docker compose --env-file .env.prod.local -f docker-compose.prod.yml ps
@@ -83,7 +85,7 @@ curl -fsS http://127.0.0.1:3333/api/health
 
 ## 검토를 거친 운영 배포
 
-수동으로 실행하는 [운영 배포 워크플로](../.github/workflows/deploy.yml)는 먼저 정확히 같은 `Master` 리비전에 성공한 push CI 실행이 있는지 확인합니다. 전체 테스트를 다시 실행하지 않아 Actions 사용량이 중복되지 않습니다. GitHub는 `production` 환경에 필수 검토자가 설정된 경우에만 SSH 작업을 승인 대기 상태로 둡니다. CI 증거와 설정된 환경 보호 조건을 통과하면, SSH 단계에서 `Master`에서 실행한 요청인지 확인합니다. 이어서 호스트가 가져온 `Master`의 최신 커밋이 워크플로를 실행한 커밋과 같고, 호스트 작업 디렉터리에 변경 사항이 없어야 합니다. 원격 스크립트는 해당 커밋을 체크아웃하고 `deploy-prod.sh`를 실행하며 앱의 공개된 루프백 포트를 확인하기 전에, 배포 사용자의 `~/kctf-backups`(호스트에 `KCTF_BACKUP_DIR`가 설정되었다면 해당 경로)에 PostgreSQL custom-format 덤프를 비공개로 저장합니다. 복구를 위해 이전 리비전과 백업 경로를 출력합니다. 백업에 실패하면 배포를 중단합니다. 마이그레이션이나 상태 확인에 실패하면 운영자가 평가하고 복구할 수 있도록 백업을 남기며, 데이터베이스를 자동으로 롤백하지 않습니다.
+수동으로 실행하는 [운영 배포 워크플로](../.github/workflows/deploy.yml)는 먼저 정확히 같은 `Master` 리비전에 성공한 push CI 실행이 있는지 확인합니다. 전체 테스트를 다시 실행하지 않아 Actions 사용량이 중복되지 않습니다. GitHub는 `production` 환경에 필수 검토자가 설정된 경우에만 SSH 작업을 승인 대기 상태로 둡니다. CI 증거와 설정된 환경 보호 조건을 통과하면, SSH 단계에서 `Master`에서 실행한 요청인지 확인합니다. 이어서 호스트가 가져온 `Master`의 최신 커밋이 워크플로를 실행한 커밋과 같고, 호스트 작업 디렉터리에 변경 사항이 없어야 합니다. 원격 스크립트는 해당 커밋을 체크아웃하고 `deploy-prod.sh`를 실행하며 Compose를 통해 앱 health 준비를 기다리기 전에, 배포 사용자의 `~/kctf-backups`(호스트에 `KCTF_BACKUP_DIR`가 설정되었다면 해당 경로)에 PostgreSQL custom-format 덤프를 비공개로 저장합니다. 복구를 위해 이전 리비전과 백업 경로를 출력합니다. 백업에 실패하면 배포를 중단합니다. 마이그레이션이나 상태 확인에 실패하면 운영자가 평가하고 복구할 수 있도록 백업을 남기며, 데이터베이스를 자동으로 롤백하지 않습니다.
 
 워크플로로 운영 배포를 수행하기 전에 저장소 작업 디렉터리와 Docker에 접근할 수 있는 전용 배포 사용자를 준비하고, 해당 사용자의 `origin`이 같은 저장소를 가져오도록 설정하세요. 최초 설치를 마치고 `.env.prod.local`과 데이터베이스가 있는지 확인합니다. GitHub의 **Settings → Environments → production**에서 필수 검토자를 설정하고, 필요하면 본인 승인을 차단하며, 배포 브랜치를 `Master`로 제한하세요. 다음 **환경 비밀값**을 추가합니다.
 

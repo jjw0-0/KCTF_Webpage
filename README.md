@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[English](README.en.md) · [운영 가이드](docs/operations.ko.md) · [기여 안내](CONTRIBUTING.ko.md) · [파일 저장소 이전·복구](docs/filesystem-migration.ko.md) · [Blue-Green 배포](docs/blue-green-deploy.ko.md)
+[English](README.en.md) · [운영 가이드](docs/operations.ko.md) · [기여 안내](CONTRIBUTING.ko.md) · [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)
 
 경기대학교 정보보안 동아리 K.knock에서 운영하는 CTF 플랫폼입니다.  
 문제 관리, 개인전/팀전 점수판, 참가자별 Docker 인스턴스 배포를 지원합니다.
@@ -9,7 +9,7 @@
 
 ### 운영 서버
 
-Docker Engine(BuildKit 포함), Docker Compose, OpenSSL, Nginx와 서버에 연결된 도메인이 필요합니다.
+Docker Engine, Docker Compose, OpenSSL과 서버에 연결된 도메인이 필요합니다. 기본 프록시는 함께 제공되는 Caddy이며, Nginx는 기존 서버에서 사용하는 경우의 선택 사항입니다.
 방화벽에서 80/443 포트와 `config/instancer.env`에 지정한 인스턴스 포트 범위를 열어둡니다.
 
 ```bash
@@ -18,7 +18,9 @@ cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com 202312345
 ```
 
-최초 실행 시 `.env.prod.local`의 비밀값과 서버별 Compose 설정을 준비합니다. [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)의 DB 초기화/이전과 공유 디렉터리 권한을 준비하고, [Blue-Green 배포 가이드](docs/blue-green-deploy.ko.md)의 Nginx 설정을 완료한 뒤 `./scripts/deploy-prod.sh`로 실행합니다.
+기존 DB 바이너리는 자동 마이그레이션되지 않습니다. 최초 전환 전에 [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)의 백업, Expand, 일회성 복사·검증, Contract를 완료하세요. 일반 설치·배포 명령만으로 이전을 대신하지 마세요.
+기존 호스트 프록시를 사용한다면 `./scripts/deploy-prod.sh`로 앱만 배포합니다. 프록시 설정이나 reload는 수행하지 않습니다. 서버별 포트와 수동 Blue-Green 후보 준비는 [배포 예제](docs/blue-green-deploy.ko.md)를 참고하세요.
+
 일반 참가자는 경기대학교 학교 계정으로 인증하며, 두 번째 인자(또는 `ADMIN_STUDENT_IDS` 환경변수, 쉼표로 복수 지정 가능)로 전달한 학번이 최초 관리자로 등록됩니다. 학번과 독립적인 고정 아이디·비밀번호는 [마스터 계정](#마스터-계정) 설정을 사용합니다.
 
 설치 후 아래 순서대로 초기 설정을 진행합니다.
@@ -38,7 +40,7 @@ DISCORD_SOLVE_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```
 
 ```bash
-./scripts/deploy-prod.sh
+docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app
 ```
 
 ### 로컬 개발
@@ -79,7 +81,7 @@ MASTER_PASSWORD=
 
 앱을 시작하면 `loginId=__master__`, 닉네임 `관리자`, `ADMIN` 권한의 User를 생성하며 기존 계정은 유지합니다. 실제 로그인 아이디와 비밀번호는 환경변수에만 보관합니다. `/login`의 공통 폼에 입력하며 학교 인증·가입 정책의 영향을 받지 않습니다. 마스터 아이디가 일치한 요청은 비밀번호가 틀려도 학교 인증으로 전달하지 않습니다.
 
-운영 설정 변경은 `./scripts/deploy-prod.sh`로 반영합니다. 아이디·비밀번호 변경 또는 제거 시 이전 마스터 세션은 무효화됩니다. 마스터 닉네임은 프로필에서 수정할 수 있으며 탈퇴·삭제·권한 강등은 차단됩니다. 운영 이전에서 기존 master User.id를 보존하는 절차는 [가이드](docs/filesystem-migration.ko.md)를 참고하세요.
+앱을 재시작하면 환경변수 변경이 반영됩니다. 아이디·비밀번호 변경 또는 제거 시 이전 마스터 세션은 무효화됩니다. 마스터 닉네임은 프로필에서 수정할 수 있으며 탈퇴·삭제·권한 강등은 차단됩니다. 기존 master User.id의 보존은 파일 저장소 이전과 함께 적용합니다.
 
 ## 문제 공개 설정
 
@@ -105,7 +107,7 @@ MASTER_PASSWORD=
 
 ## 스택
 
-Next.js · TypeScript · PostgreSQL 16 · Prisma · Docker · Nginx
+Next.js · TypeScript · PostgreSQL 16 · Prisma · Docker · Caddy
 
 ## 라이선스
 
