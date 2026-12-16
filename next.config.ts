@@ -17,8 +17,16 @@ const nextConfig: NextConfig = {
   compress: true,
   experimental: { cpus: buildWorkers },
   output: 'standalone', // Docker 프로덕션 빌드용
+  serverExternalPackages: ['@napi-rs/blake-hash'],
+  bundlePagesRouterDependencies: true,
   images: {
     formats: ['image/avif', 'image/webp'],
+  },
+  async rewrites() {
+    // Keep unmatched-page logging behind both router families, including Node file APIs.
+    return { beforeFiles: [], afterFiles: [], fallback: [
+      { source: '/:unmatched*', destination: '/route-not-found?requestedPath=/:unmatched*' },
+    ] };
   },
   async headers() {
     return [

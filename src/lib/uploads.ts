@@ -1,7 +1,18 @@
 // Checked
-export const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
-export const MAX_CHALLENGE_FILE_BYTES = 10 * 1024 * 1024;
-export const MAX_DEPLOYMENT_FILE_BYTES = 50 * 1024 * 1024;
+function configuredMegabytes(name: string, fallback: number) {
+  const value = process.env[name];
+  if (value === undefined || value === '') return fallback * 1024 ** 2;
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value) * 1024 ** 2)) {
+    throw new Error(`${name} must be a positive integer in MB`);
+  }
+  return Number(value) * 1024 ** 2;
+}
+export const MAX_AVATAR_BYTES = configuredMegabytes('MAX_AVATAR_MB', 10);
+export const MAX_CHALLENGE_FILE_BYTES = configuredMegabytes('MAX_CHALLENGE_FILE_MB', 100);
+export const MAX_DEPLOYMENT_FILE_BYTES = configuredMegabytes('MAX_DEPLOYMENT_FILE_MB', 500);
+export const MAX_MEDIA_FILE_BYTES = configuredMegabytes('MAX_MEDIA_FILE_MB', 10);
+export const uploadLimits = { avatar: MAX_AVATAR_BYTES, attachment: MAX_CHALLENGE_FILE_BYTES,
+  deployment: MAX_DEPLOYMENT_FILE_BYTES, media: MAX_MEDIA_FILE_BYTES };
 
 const AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 

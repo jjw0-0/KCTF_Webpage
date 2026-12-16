@@ -17,7 +17,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
       select: {
         id: true,
         username: true,
-        avatarData: true,
+        avatarFileId: true,
         updatedAt: true,
         teamMemberships: {
           where: { team: { ctfId: (await getActiveCtfId()) } },
@@ -43,7 +43,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
 
   const team = user.teamMemberships[0]?.team;
   const entry = leaderboard.find((item) => item.userId === (team ? `team:${team.id}` : user.id));
-  const avatarUrl = user.avatarData ? `/api/users/${user.id}/avatar?v=${user.updatedAt.getTime()}` : undefined;
+  const avatarUrl = user.avatarFileId ? `/api/users/${user.id}/avatar?v=${user.updatedAt.getTime()}` : undefined;
   const dateFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 
   return (

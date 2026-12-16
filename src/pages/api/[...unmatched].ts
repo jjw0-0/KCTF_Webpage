@@ -1,5 +1,5 @@
 // Checked
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { auth } from '@/auth';
 import {
   formatActor,
@@ -7,10 +7,12 @@ import {
   recordServerLog,
 } from '@/lib/admin-logs';
 
-type RouteContext = { params: Promise<{ unmatched?: string[] }> };
-
-async function handleUnmatchedApi(request: NextRequest, { params }: RouteContext) {
-  const [{ unmatched = [] }, session] = await Promise.all([params, auth()]);
+export default async function handleUnmatchedApi(req: NextApiRequest, res: NextApiResponse) {
+  const session = await auth(req, res);
+  const unmatched = Array.isArray(req.query.unmatched) ? req.query.unmatched : [];
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(',') : value);
+  const request = new Request(new URL(req.url ?? '/', 'http://localhost'), { method: req.method, headers });
   const rawPath = '/api/' + unmatched.join('/');
   const actor = session?.user
     ? formatActor({
@@ -44,11 +46,6 @@ async function handleUnmatchedApi(request: NextRequest, { params }: RouteContext
     },
   });
 
-  return NextResponse.json({ error: 'Not Found' }, { status: 404 });
+  res.status(404).json({ error: 'Not Found' });
 }
 
-export const GET = handleUnmatchedApi;
-export const POST = handleUnmatchedApi;
-export const PUT = handleUnmatchedApi;
-export const DELETE = handleUnmatchedApi;
-export const PATCH = handleUnmatchedApi;

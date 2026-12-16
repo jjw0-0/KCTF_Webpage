@@ -17,5 +17,7 @@ export const proxy = auth((request) => {
 });
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpe?g|gif|svg|webp|woff2?)$).*)'],
+  // Next's proxy clones/buffers bodies and truncates at 10MB. Upload endpoints
+  // perform their own authentication/approval checks and must stream directly.
+  matcher: ['/((?!api/(?:admin/challenges|profile/avatar)(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpe?g|gif|svg|webp|woff2?)$).*)'],
 };

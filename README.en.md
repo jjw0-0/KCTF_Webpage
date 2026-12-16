@@ -1,6 +1,6 @@
 # K.knock CTF Platform
 
-[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md)
+[한국어](README.md) · [Operations](docs/operations.md) · [Contributing](CONTRIBUTING.md) · [Filesystem migration](docs/filesystem-migration.ko.md)
 
 CTF platform built and operated by K.knock, the information security club at Kyonggi University.
 Supports challenge management, individual/team scoreboards, and isolated per-participant Docker instances.
@@ -18,7 +18,7 @@ cd KCTF_Webpage
 ./scripts/install.sh ctf.example.com 202312345
 ```
 
-On first run, this generates secrets in `.env.prod.local`, applies DB migrations and seed data, and starts the services with Caddy.
+Legacy DB files do not migrate automatically. Before the first transition, follow the [filesystem migration guide](docs/filesystem-migration.ko.md): stop writers, back up DB and files together, Expand, copy and verify once, then Contract. Ordinary installation or deployment commands do not replace this procedure.
 Participants use Kyonggi University school accounts. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated). For fixed credentials independent of student IDs, configure the [master account](#master-account).
 
 After installation, complete the initial setup in order:
@@ -83,7 +83,7 @@ Restart the app to apply environment changes. Changing or removing either creden
 
 ## Challenge packaging
 
-Public participant ZIPs and private deployment ZIPs can be uploaded separately.
+Public File accepts arbitrary file formats and downloads as an application/octet-stream attachment. Private deployment files remain ZIP-only. Default limits are 100MB and 500MB, configurable through environment variables.
 
 - Place `Dockerfile` or `docker-compose.yml` at the root of the deployment ZIP
 - Specify the container's internal port in the admin UI

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import PageLayout from '@/components/PageLayout';
+import { MAX_AVATAR_BYTES } from '@/lib/uploads';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ProfileNickname from '@/components/ProfileNickname';
 import { getActiveCtfId } from '@/lib/ctf-season';
@@ -26,7 +27,7 @@ export default async function ProfilePage() {
     }),
     prisma.challenge.count({ where: { ctfId: (await getActiveCtfId()), isVisible: true } }),
     getLeaderboard(),
-    prisma.user.findUnique({ where: { id: session.user.id }, select: { avatarData: true, realName: true, studentId: true } }),
+    prisma.user.findUnique({ where: { id: session.user.id }, select: { avatarFileId: true, realName: true, studentId: true } }),
   ]);
   const score = solves.reduce((total, solve) => total + solve.points, 0);
   const leaderboardId = owner.teamId ? owner.key : session.user.id;
@@ -38,7 +39,7 @@ export default async function ProfilePage() {
     <PageLayout>
       <main id="main-content" className="profile-main" tabIndex={-1}>
         <section className="profile-card" aria-labelledby="profile-title">
-          <ProfileAvatar avatarData={user?.avatarData ?? undefined} initials={initials} />
+          <ProfileAvatar avatarData={user?.avatarFileId ? `/api/files/${user.avatarFileId}` : undefined} maxBytes={MAX_AVATAR_BYTES} initials={initials} />
           <div className="profile-identity">
             <ProfileNickname initialUsername={session.user.username} realName={user?.realName ?? undefined} />
             <p>{user?.studentId ?? session.user.email}</p>

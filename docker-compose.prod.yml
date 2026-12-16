@@ -27,6 +27,7 @@ services:
       args:
         KCTF_BUILD_WORKERS: ${KCTF_BUILD_WORKERS:-}
     container_name: kctf-platform
+    image: ${KCTF_APP_IMAGE:-kctf-app:legacy}
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -43,12 +44,17 @@ services:
       INSTANCER_TOKEN: ${KCTF_INSTANCER_TOKEN:-}
       DYNAMIC_FLAG_SECRET: ${DYNAMIC_FLAG_SECRET}
       DISCORD_SOLVE_WEBHOOK_URL: ${DISCORD_SOLVE_WEBHOOK_URL:-}
+      MAX_AVATAR_MB: ${MAX_AVATAR_MB:-10}
+      MAX_CHALLENGE_FILE_MB: ${MAX_CHALLENGE_FILE_MB:-100}
+      MAX_DEPLOYMENT_FILE_MB: ${MAX_DEPLOYMENT_FILE_MB:-500}
+      MAX_MEDIA_FILE_MB: ${MAX_MEDIA_FILE_MB:-10}
       PORT: 3000
       HOSTNAME: 0.0.0.0
     ports:
       - "127.0.0.1:${KCTF_HOST_PORT:-3333}:3000"
     volumes:
       - ${KCTF_ACCESS_LOG_DIR:-./data/logs}:/var/log/kctf:ro
+      - ${UPLOAD_DIR:-./uploads}:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -154,6 +160,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       ADMIN_STUDENT_IDS: ${ADMIN_STUDENT_IDS:-}
+    volumes:
+      - ${UPLOAD_DIR:-./uploads}:/app/uploads
     command: ["npx", "prisma", "migrate", "deploy"]
     depends_on:
       postgres:

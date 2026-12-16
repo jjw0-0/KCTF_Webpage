@@ -26,7 +26,7 @@ type ViewTransitionDocument = Document & {
 export default function ChallengeBoard({ initialChallengeId, isAuthenticated, categories, challenges: initialChallenges }: ChallengeBoardProps) {
   const visibleCategories = useMemo(() => categories.filter((category) => category.visible), [categories]);
   const [challenges, setChallenges] = useState(initialChallenges);
-  const requestedCategory = useSearchParams().get('category');
+  const requestedCategory = useSearchParams()?.get('category');
   const activeCategory = visibleCategories.find((category) => category.id === requestedCategory || category.internalValue === requestedCategory)?.id ?? 'all';
   const [selected, setSelected] = useState<Challenge | null>(
     () => initialChallenges.find((challenge) => challenge.id === initialChallengeId) ?? null,
