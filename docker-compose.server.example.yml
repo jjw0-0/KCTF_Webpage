@@ -1,0 +1,25 @@
+# Optional settings for a server with an existing reverse proxy.
+# Copy to docker-compose.server.yml; deploy-prod.sh loads that copy if present.
+# Proxy configuration and traffic switching remain under operator control.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:${KCTF_HOST_PORT:-3333}:3000"
+  blue:
+    extends:
+      file: docker-compose.prod.yml
+      service: app
+    profiles: ["blue"]
+    image: ${KCTF_BLUE_IMAGE:-kctf-app:blue}
+    container_name: kctf-platform-blue
+    ports: !override
+      - "127.0.0.1:${KCTF_BLUE_PORT:-3333}:3000"
+  green:
+    extends:
+      file: docker-compose.prod.yml
+      service: app
+    profiles: ["green"]
+    image: ${KCTF_GREEN_IMAGE:-kctf-app:green}
+    container_name: kctf-platform-green
+    ports: !override
+      - "127.0.0.1:${KCTF_GREEN_PORT:-3334}:3000"

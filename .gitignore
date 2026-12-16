@@ -57,5 +57,6 @@ prisma/*.db-journal
 CLAUDE.md
 /vooster-docs
 
+/docker-compose.server.yml
 /uploads/*
 !/uploads/.gitkeep

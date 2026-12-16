@@ -33,3 +33,4 @@ data
 uploads
 example
 local
+docker-compose.server.yml

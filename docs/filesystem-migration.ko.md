@@ -214,3 +214,7 @@ nginx -s reload
 추가 복구 검증에서는 실제 제품 처리기의 물리 삭제 실패 시 메타데이터 유지와 재시작 후 고아·임시 파일 정리를 확인했다. 물리 unlink 뒤 DB 커밋 실패로 남은 미참조 blob에 같은 파일을 재업로드하면, staged bytes로 물리 파일을 복원한 뒤 참조를 연결한다. 이 경계도 실제 HTTP로 확인했다. PostgreSQL session lock 연결이 유실되면 프로세스를 종료해 잠금 없이 파일 IO를 계속하지 않는다.
 
 기본 nextjs UID 1001의 컨테이너에서 잘못된 master 권한은 Fatal Error와 종료 코드 1로 중단되고, 정상 권한으로 복원하면 readiness가 200이 되는 것도 확인했다.
+
+## 이후 앱 배포
+
+기본 Caddy 설치와 기존 프록시 사용 방식은 [운영 가이드](operations.ko.md)를 따른다. 기존 프록시에서 두 앱을 수동으로 교대할 때에는 [Blue-Green 예제](blue-green-deploy.ko.md)를 참고한다. 배포 스크립트는 프록시 설정·프로세스를 제어하지 않는다.

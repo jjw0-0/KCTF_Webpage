@@ -9,7 +9,7 @@
 
 ### 운영 서버
 
-Docker Engine, Docker Compose, OpenSSL과 서버에 연결된 도메인이 필요합니다.  
+Docker Engine, Docker Compose, OpenSSL과 서버에 연결된 도메인이 필요합니다. 기본 프록시는 함께 제공되는 Caddy이며, Nginx는 기존 서버에서 사용하는 경우의 선택 사항입니다.
 방화벽에서 80/443 포트와 `config/instancer.env`에 지정한 인스턴스 포트 범위를 열어둡니다.
 
 ```bash
@@ -19,6 +19,8 @@ cd KCTF_Webpage
 ```
 
 기존 DB 바이너리는 자동 마이그레이션되지 않습니다. 최초 전환 전에 [파일 저장소 이전·복구](docs/filesystem-migration.ko.md)의 백업, Expand, 일회성 복사·검증, Contract를 완료하세요. 일반 설치·배포 명령만으로 이전을 대신하지 마세요.
+기존 호스트 프록시를 사용한다면 `./scripts/deploy-prod.sh`로 앱만 배포합니다. 프록시 설정이나 reload는 수행하지 않습니다. 서버별 포트와 수동 Blue-Green 후보 준비는 [배포 예제](docs/blue-green-deploy.ko.md)를 참고하세요.
+
 일반 참가자는 경기대학교 학교 계정으로 인증하며, 두 번째 인자(또는 `ADMIN_STUDENT_IDS` 환경변수, 쉼표로 복수 지정 가능)로 전달한 학번이 최초 관리자로 등록됩니다. 학번과 독립적인 고정 아이디·비밀번호는 [마스터 계정](#마스터-계정) 설정을 사용합니다.
 
 설치 후 아래 순서대로 초기 설정을 진행합니다.

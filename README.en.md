@@ -9,7 +9,7 @@ Supports challenge management, individual/team scoreboards, and isolated per-par
 
 ### Production
 
-Requires Docker Engine, Docker Compose, OpenSSL, and a domain pointed at the server.
+Requires Docker Engine, Docker Compose, OpenSSL, and a domain pointed at the server. Bundled Caddy is the default proxy; Nginx is optional for hosts that already use it.
 Open ports 80/443 and the instance port range specified in `config/instancer.env` on your firewall.
 
 ```bash
@@ -19,6 +19,8 @@ cd KCTF_Webpage
 ```
 
 Legacy DB files do not migrate automatically. Before the first transition, follow the [filesystem migration guide](docs/filesystem-migration.ko.md): stop writers, back up DB and files together, Expand, copy and verify once, then Contract. Ordinary installation or deployment commands do not replace this procedure.
+For an existing host proxy, use `./scripts/deploy-prod.sh` to deploy the app without modifying or reloading the proxy. Optional server ports and manual Blue-Green preparation are described in the [deployment examples](docs/blue-green-deploy.ko.md).
+
 Participants use Kyonggi University school accounts. Pass initial administrator student IDs as the second argument (or via `ADMIN_STUDENT_IDS`, comma-separated). For fixed credentials independent of student IDs, configure the [master account](#master-account).
 
 After installation, complete the initial setup in order:

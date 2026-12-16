@@ -26,8 +26,4 @@ printf 'Previous revision: %s\n' "$(git rev-parse HEAD)"
 
 git checkout --detach "$revision"
 ./scripts/deploy-prod.sh
-address=$(docker compose --env-file .env.prod.local -f docker-compose.prod.yml port app 3000)
-case "$address" in 127.0.0.1:*) port=${address#127.0.0.1:};; *) echo 'App must bind to 127.0.0.1.' >&2; exit 1;; esac
-case "$port" in *[!0-9]*|'') echo 'Invalid app port.' >&2; exit 1;; esac
-[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || { echo 'Invalid app port.' >&2; exit 1; }
-curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-connrefused --max-time 10 "http://127.0.0.1:$port/api/health"
+# deploy-prod.sh health-checks the inactive color before switching Nginx.

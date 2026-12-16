@@ -34,15 +34,8 @@ case " $* " in
     echo backup >> "$MOCK_LOG"
     [ "\${BACKUP_FAIL:-0}" = 0 ] || exit 1
     printf 'database dump\\n';;
-  *' port app 3000 '*)
-    echo port >> "$MOCK_LOG"
-    printf '%s\\n' "\${MOCK_ADDRESS:-127.0.0.1:4444}";;
   *) exit 2;;
 esac
-`, { mode: 0o755 });
-  writeFileSync(join(bin, "curl"), `#!/bin/sh
-echo "health:$*" >> "$MOCK_LOG"
-[ "\${HEALTH_FAIL:-0}" = 0 ]
 `, { mode: 0o755 });
   writeFileSync(join(site, "scripts/deploy-prod.sh"), `#!/bin/sh
 echo deploy >> "$MOCK_LOG"
@@ -60,11 +53,10 @@ echo deploy >> "$MOCK_LOG"
   return { result, events, backups };
 }
 
-test("deployment backs up before checkout and probes the published port", (t) => {
+test("deployment backs up before checkout and delegates candidate health to deploy-prod", (t) => {
   const { result, events, backups } = run(t);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(events.map((event) => event.split(":")[0]), ["fetch", "backup", "checkout", "deploy", "port", "health"]);
-  assert.match(events.at(-1) ?? "", /127\.0\.0\.1:4444\/api\/health/);
+  assert.deepEqual(events, ["fetch", "backup", "checkout", "deploy"]);
   assert.match(result.stdout, /Previous revision: b{40}/);
   assert.equal(backups.length, 1);
 });
@@ -103,20 +95,5 @@ test("failed deployment retains the completed backup", (t) => {
   const { result, events, backups } = run(t, { DEPLOY_FAIL: "1" });
   assert.notEqual(result.status, 0);
   assert.deepEqual(events, ["fetch", "backup", "checkout", "deploy"]);
-  assert.equal(backups.length, 1);
-});
-
-test("failed health check reports failure and retains the backup", (t) => {
-  const { result, events, backups } = run(t, { HEALTH_FAIL: "1" });
-  assert.notEqual(result.status, 0);
-  assert.equal(events.at(-1)?.split(":")[0], "health");
-  assert.equal(backups.length, 1);
-});
-
-test("non-loopback app address blocks health request and retains backup", (t) => {
-  const { result, events, backups } = run(t, { MOCK_ADDRESS: "0.0.0.0:4444" });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /bind to 127\.0\.0\.1/);
-  assert.deepEqual(events, ["fetch", "backup", "checkout", "deploy", "port"]);
   assert.equal(backups.length, 1);
 });

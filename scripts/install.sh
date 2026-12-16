@@ -44,6 +44,11 @@ if [ ! -e "$env_file" ]; then
     'INSTANCER_MAX_MEMORY_MB=1024' \
     'INSTANCER_MAX_CPU=2' \
     'INSTANCER_MAX_PIDS=256' \
+    'MAX_AVATAR_MB=10' \
+    'MAX_CHALLENGE_FILE_MB=100' \
+    'MAX_DEPLOYMENT_FILE_MB=500' \
+    'MAX_MEDIA_FILE_MB=10' \
+    'UPLOAD_DIR=./uploads' \
     'KCTF_HOST_PORT=3333' > "$env_file"
 fi
 
