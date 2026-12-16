@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { challengeInputSchema, deriveChallengeSummary } from '../src/lib/challenge-input.ts';
+import { challengeInputSchema, challengeUpdateSchema, deriveChallengeSummary } from '../src/lib/challenge-input.ts';
 
 const validChallenge = {
   title: 'Header Maze',
@@ -17,6 +17,17 @@ const validChallenge = {
 
 test('challenge input accepts a complete challenge', () => {
   assert.equal(challengeInputSchema.safeParse(validChallenge).success, true);
+});
+
+test('visibility defaults to public only on creation and accepts explicit booleans', () => {
+  const input = { ...validChallenge, visible: undefined };
+  assert.equal(challengeInputSchema.parse(input).visible, true);
+  assert.equal(challengeUpdateSchema.parse(input).visible, undefined);
+  for (const schema of [challengeInputSchema, challengeUpdateSchema]) {
+    assert.equal(schema.parse({ ...input, visible: false }).visible, false);
+    assert.equal(schema.parse(validChallenge).visible, true);
+    assert.equal(schema.safeParse({ ...input, visible: 'false' }).success, false);
+  }
 });
 
 test('challenge input rejects unsafe instance slugs and invalid points', () => {

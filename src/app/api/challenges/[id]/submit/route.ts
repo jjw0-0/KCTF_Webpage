@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth } from '@/auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
-import { getActiveCtfId } from '@/lib/ctf-season';
+import { getActiveCtfId, visibleChallengeWhere } from '@/lib/ctf-season';
 import { getCtfAccess } from '@/lib/ctf-access';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { matchesPlainFlag } from '@/lib/flags';
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   const challenge = await prisma.challenge.findFirst({
-    where: { id, ctfId: (await getActiveCtfId()), isVisible: true, category: { isVisible: true } },
+    where: { id, ctfId: await getActiveCtfId(), ...visibleChallengeWhere },
     select: {
       id: true,
       title: true,

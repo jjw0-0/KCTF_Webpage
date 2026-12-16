@@ -8,6 +8,9 @@ updates:
       npm-dependencies:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
   - package-ecosystem: npm
     directory: /services/instancer
     schedule:
@@ -16,10 +19,16 @@ updates:
       instancer-dependencies:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
   - package-ecosystem: npm
     directory: /services/migrate
     schedule:
@@ -28,3 +37,6 @@ updates:
       migration-dependencies:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]

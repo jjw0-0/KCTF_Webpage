@@ -1,18 +1,48 @@
 // Checked
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { getCurrentAdminUser } from '@/lib/admin-auth';
 import { formatActor, recordServerLog } from '@/lib/admin-logs';
 import { getActiveCtfId } from '@/lib/ctf-season';
-import { challengeInputSchema, deriveChallengeSummary } from '@/lib/challenge-input';
+import { challengeUpdateSchema, deriveChallengeSummary } from '@/lib/challenge-input';
 import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { getAdminChallenges } from '@/lib/challenges';
 import { deleteRemoteDeployment, destroyRemoteInstance } from '@/lib/instancer';
 import { prisma } from '@/lib/prisma';
+import { registrationRequestGuard } from '@/lib/registration-http';
 import { fileTransaction, withChallengeInput } from '@/lib/challenge-markdown';
 import { withDeploymentLock } from '@/lib/storage-db';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+const visibilitySchema = z.strictObject({ visible: z.boolean() });
+
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
+  const admin = await getCurrentAdminUser();
+  if (!admin) return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
+  const denied = registrationRequestGuard(request, `challenge-visibility:${admin.id}`, 120, 60_000);
+  if (denied) return denied;
+
+  const parsed = visibilitySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: '문제 공개 여부를 확인해 주세요.' }, { status: 400 });
+  const { id } = await params;
+  const { visible } = parsed.data;
+  const result = await prisma.challenge.updateMany({
+    where: { id, ctfId: await getActiveCtfId() },
+    data: { isVisible: visible },
+  });
+  if (!result.count) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
+
+  recordServerLog({
+    level: 'INFO', source: 'ADMIN', action: 'ADMIN_CHALLENGE_VISIBILITY', actor: formatActor(admin),
+    actorId: admin.id, request, statusCode: 200, message: `문제 ${visible ? '공개' : '숨김'}`,
+    params: { challengeId: id, visible },
+  });
+  revalidatePath('/challenges');
+  revalidatePath('/admin');
+  return NextResponse.json({ visible });
+}
 
 export async function PUT(request: NextRequest, { params }: RouteContext) {
   const admin = await getCurrentAdminUser();
@@ -34,7 +64,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   return withDeploymentLock(id, async () => {
   const [existing, parsed] = await Promise.all([
     prisma.challenge.findFirst({ where: { id, ctfId: (await getActiveCtfId()) }, select: { id: true, title: true, flag: true, dynamicFlag: true, usesVm: true, usesCompose: true, instancePort: true, connectionType: true, instanceSlug: true, _count: { select: { solves: { where: { user: { role: 'USER' } } } } } } }),
-    Promise.resolve(challengeInputSchema.safeParse(input)),
+    Promise.resolve(challengeUpdateSchema.safeParse(input)),
   ]);
   if (!existing) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? '입력값을 확인해 주세요.' }, { status: 400 });

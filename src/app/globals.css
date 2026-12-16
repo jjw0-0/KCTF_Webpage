@@ -534,6 +534,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .challenge-editor { border-bottom: 1px solid var(--line); animation: challenge-editor-in .24s var(--ease-out) both; }
 .challenge-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid rgba(170,255,218,.08); padding: 14px 20px; background: rgba(77,224,167,.035); }
 .challenge-editor-heading h4 { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 600; }
+.challenge-editor-heading .visibility-toggle { margin-left: auto; }
 .challenge-editor-heading p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; }
 .challenge-editor-close { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line-strong); border-radius: 6px; color: #839188; transition: border-color .18s ease, background .18s ease, color .18s ease; }
 .challenge-editor-close svg { width: 14px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.6; }
@@ -759,6 +760,7 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
 .challenge-list-title-line > strong { flex: 0 1 auto; }
 .challenge-list-meta { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .challenge-list-meta small { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.challenge-list-meta small.challenge-hidden { color: var(--warning); font-weight: 600; }
 .challenge-list-meta small + small::before { margin-right: 12px; color: #355a49; content: "·"; }
 .challenge-list-meta .deployment-status { display: inline-flex; align-items: center; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; font-size: 11px; line-height: 1.4; }
 .challenge-list-meta .deployment-status::before { content: none; margin-right: 0; }
@@ -899,7 +901,8 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   .event-schedule-note, .event-admin-form .challenge-form-actions { grid-column: auto; }
   .challenge-form-actions, .challenge-admin-table article { align-items: flex-start; flex-direction: column; }
   .challenge-form-actions > div { width: 100%; }
-  .challenge-form-actions .button, .challenge-form-actions button, .challenge-editor-close { flex: 1; min-height: 44px; }
+  .challenge-form-actions .button, .challenge-form-actions button { flex: 1; min-height: 44px; }
+  .challenge-editor-close { width: 44px; height: 44px; }
   .challenge-list-title-line { align-items: flex-start; flex-direction: column; gap: 8px; }
   .challenge-list-actions { align-self: stretch; }
   .challenge-list-actions button, .challenge-admin-table button { flex: 1; min-height: 44px; }

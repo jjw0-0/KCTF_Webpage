@@ -43,6 +43,126 @@ test.beforeEach(async ({ context }) => {
 });
 test.afterAll(async () => { await db.$disconnect(); });
 
+test('admins can hide and republish a challenge without losing solves or attachments', async ({ page, request }) => {
+  await admin(page.request);
+  await schoolSignIn(request);
+  const { user } = await (await request.get('/api/auth/session')).json();
+  await page.goto('/admin');
+  await page.getByRole('button', { name: '문제 추가하기' }).click();
+  const title = 'Visibility fixture';
+  const flag = 'fixture-answer';
+  const visibility = page.getByRole('checkbox', { name: '문제 공개' });
+  await expect(visibility).toBeChecked();
+  await visibility.press('Space');
+  await page.locator('input[name="title"]').fill(title);
+  await page.locator('input[name="flag"]').fill(flag);
+  await page.locator('#challenge-description-input').fill('Visibility description');
+  await page.locator('input[name="challengeFile"]').setInputFiles({
+    name: 'fixture.txt', mimeType: 'text/plain', buffer: Buffer.from('attachment'),
+  });
+  await expect(page.locator('#challenge-editor :invalid')).toHaveCount(0);
+  const created = page.waitForResponse('**/api/admin/challenges', { timeout: 15_000 });
+  await page.getByRole('button', { name: '문제 만들기' }).click();
+  const response = await created;
+  expect(response.status()).toBe(201);
+  const { challengeId } = await response.json();
+  const path = `/api/admin/challenges/${challengeId}`;
+  const submit = () => request.post(`/api/challenges/${challengeId}/submit`, { data: { flag } });
+  const file = `/api/challenges/${challengeId}/file`;
+  const board = `/challenges?challenge=${challengeId}`;
+  const row = page.getByRole('article').filter({ hasText: title });
+  const publish = row.getByRole('button', { name: '공개하기' });
+  const hide = row.getByRole('button', { name: '숨기기' });
+  try {
+    await expect(page.locator('#challenge-editor')).toHaveCount(0);
+    await expect(publish).toBeEnabled();
+    expect((await request.patch(path, { data: { visible: true } })).status()).toBe(404);
+    expect((await page.request.patch(path, { data: { visible: 'false' } })).status()).toBe(400);
+    expect((await page.request.patch(path, { data: { visible: true, points: 1 } })).status()).toBe(400);
+    expect((await page.request.patch(path, { headers: { Origin: 'https://example.invalid' }, data: { visible: true } })).status()).toBe(403);
+    expect((await request.get(file)).status()).toBe(404);
+    expect((await page.request.get(file)).status()).toBe(200);
+    expect((await submit()).status()).toBe(404);
+
+    await publish.click();
+    await expect(hide).toBeEnabled();
+    expect(await (await request.get(board)).text()).toContain(title);
+    expect(await (await request.get(file)).text()).toBe('attachment');
+    expect(await (await submit()).json()).toMatchObject({ correct: true, alreadySolved: false, points: 100 });
+    await page.reload();
+    await expect(row).toContainText('1 SOLVES');
+    await page.setViewportSize({ width: 390, height: 840 });
+    expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await hide.click();
+    await expect(publish).toBeEnabled();
+    await page.reload();
+    await expect(row.getByText('숨김', { exact: true })).toBeVisible();
+    await row.getByRole('button', { name: '수정' }).click();
+    await expect(visibility).not.toBeChecked();
+    await page.locator('input[name="author"]').fill('Fixture');
+    await page.getByRole('button', { name: '문제 저장' }).click();
+    await expect(page.locator('#challenge-editor')).toHaveCount(0);
+    for (const address of [board, '/profile', `/users/${user.id}`, '/archive/kctf-2026']) {
+      const result = await request.get(address);
+      expect(result.status()).toBe(200);
+      expect(await result.text()).not.toContain(title);
+    }
+    expect((await request.get(file)).status()).toBe(404);
+    expect((await submit()).status()).toBe(404);
+    await publish.click();
+    await expect(hide).toBeEnabled();
+    expect(await (await request.get(file)).text()).toBe('attachment');
+    expect(await (await submit()).json()).toMatchObject({ alreadySolved: true, points: 100 });
+    expect(await (await request.get('/profile')).text()).toContain(title);
+  } finally {
+    expect((await page.request.delete(path)).ok()).toBe(true);
+  }
+});
+
+test('a hidden prerequisite keeps earned access but withholds instance details', async ({ page, request }) => {
+  await schoolSignIn(page.request);
+  await admin(request);
+  const { user } = await (await page.request.get('/api/auth/session')).json();
+  const { ctfId, categoryId } = await db.challenge.findUniqueOrThrow({ where: { id: 'e2e-instance' } });
+  const base = { ctfId, categoryId, points: 80, description: 'Fixture', isVisible: true };
+  const challenge = await db.challenge.create({ data: {
+    ...base, title: 'Prerequisite fixture', flag: 'answer', usesVm: true, deploymentStatus: 'READY', instanceSlug: 'visibility-test',
+  } });
+  const followUp = await db.challenge.create({ data: { ...base, title: 'Follow-up fixture', prerequisiteIds: [challenge.id] } });
+  const ownerKey = `user:${user.id}`;
+  try {
+    await db.challengeInstance.create({ data: {
+      userId: user.id, ownerKey, challengeId: challenge.id, instanceSlug: 'visibility-test',
+      url: 'https://instance.example.test', token: 'visibility-runtime', accessToken: 'visibility-access',
+      expiresAt: new Date(Date.now() + 3600_000),
+    } });
+    const path = `/api/admin/challenges/${challenge.id}`;
+    const board = `/challenges?challenge=${challenge.id}`;
+    const dependent = page.getByRole('button', { name: /^Follow-up fixture,/ });
+    await page.goto('/challenges');
+    await expect(dependent).toBeDisabled();
+    const solve = await page.request.post(`/api/challenges/${challenge.id}/submit`, { data: { flag: 'answer' } });
+    expect(await solve.json()).toMatchObject({ correct: true, points: 80 });
+    expect((await request.patch(path, { data: { visible: false } })).status()).toBe(200);
+    await page.goto(board);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText(challenge.title)).toHaveCount(0);
+    await expect(dependent).toBeEnabled();
+    expect(await (await page.request.get('/api/instances')).json()).toEqual({ instance: { hidden: true } });
+    expect((await page.request.post('/api/instances', { data: { challengeId: challenge.id } })).status()).toBe(404);
+    await page.goto('/profile');
+    await expect(page.locator('.profile-record')).toContainText('80 PTS');
+    await expect(page.getByText(challenge.title)).toHaveCount(0);
+    expect((await request.patch(path, { data: { visible: true } })).status()).toBe(200);
+    await page.goto(board);
+    await expect(page.getByRole('dialog', { name: challenge.title })).toBeVisible();
+    await expect(page.getByRole('button', { name: '종료', exact: true })).toBeVisible();
+  } finally {
+    await db.challengeInstance.deleteMany({ where: { ownerKey } });
+    await db.challenge.deleteMany({ where: { id: { in: [challenge.id, followUp.id] } } });
+  }
+});
+
 test('profile nickname edits support keyboard, confirmed saving, retry and both themes', async ({ page }) => {
   const api = page.context().request;
   await schoolSignIn(api);
