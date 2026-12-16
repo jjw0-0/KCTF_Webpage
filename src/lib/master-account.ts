@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const MASTER_USER_ID = 'kctf-env-master';
+export const MASTER_LOGIN_ID = '__master__';
 
 type Environment = Record<string, string | undefined>;
 
@@ -11,7 +12,7 @@ export function getMasterConfig(env: Environment = process.env) {
   if (!username || username.length > 254
     || !password || password.length < 12 || password.length > 256 || !secret) return null;
 
-  const version = createHmac('sha256', secret).update(JSON.stringify([username, password])).digest('hex');
+  const version = createHmac('sha256', secret).update(JSON.stringify([env.MASTER_USERNAME, password])).digest('hex');
   return { username, password, version };
 }
 
@@ -20,9 +21,9 @@ function equalSecret(left: string, right: string) {
 }
 
 export function isMasterUsername(value: unknown, env: Environment = process.env) {
-  const config = getMasterConfig(env);
-  return !!config && typeof value === 'string' && value.length <= 254
-    && equalSecret(value.trim().normalize('NFC'), config.username);
+  const username = env.MASTER_USERNAME?.trim().normalize('NFC');
+  return !!username && typeof value === 'string' && value.length <= 254
+    && equalSecret(value.trim().normalize('NFC'), username);
 }
 
 export function verifyMasterCredentials(credentials: Record<string, unknown>, env: Environment = process.env) {
@@ -34,8 +35,8 @@ export function verifyMasterCredentials(credentials: Record<string, unknown>, en
   return usernameMatches && passwordMatches ? config : null;
 }
 
-export function isMasterSessionValid(token: { id?: unknown; masterCredentialVersion?: unknown }, env: Environment = process.env) {
-  if (token.id !== MASTER_USER_ID) return token.masterCredentialVersion === undefined;
+export function isMasterSessionValid(token: { id?: unknown; masterCredentialVersion?: unknown; master?: unknown }, env: Environment = process.env) {
+  if (token.master !== true && token.id !== MASTER_USER_ID) return token.masterCredentialVersion === undefined;
   const config = getMasterConfig(env);
   return !!config && typeof token.masterCredentialVersion === 'string'
     && equalSecret(token.masterCredentialVersion, config.version);

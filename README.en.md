@@ -62,7 +62,7 @@ Participants sign in with their Kyonggi University school accounts. On first app
 
 Click the pencil beside the profile nickname to edit it. Save with the check icon or Enter; cancel with the cancel icon or Escape. The editor stays open and its controls are disabled while saving. A failed save keeps the draft and displays an error. Successful changes update the session, header and scoreboard.
 
-Configure school administrators with `ADMIN_STUDENT_IDS` in `.env` or `.env.prod.local` for production. They still authenticate with the school; registration dates and approval requirements are waived. Existing `AdminAccount` credentials and the independent master use the same login form. **Admin → 가입 관리** manages registration dates, enablement, approval policies, and approval/rejection/revocation. Automatic approval requires a BARUN program ID and the exact `참여승인` status.
+Configure school administrators with `ADMIN_STUDENT_IDS` in `.env` or `.env.prod.local` for production. They still authenticate with the school; registration dates and approval requirements are waived. The independent environment master uses the same login form; legacy `AdminAccount` authentication has been removed. **Admin → 가입 관리** manages registration dates, enablement, approval policies, and approval/rejection/revocation. Automatic approval requires a BARUN program ID and the exact `참여승인` status.
 
 Closing registration does not prevent approved users from signing in. Revocation also blocks competition access from existing sessions.
 
@@ -77,9 +77,9 @@ MASTER_USERNAME=master
 MASTER_PASSWORD=
 ```
 
-Restart the app, then enter the master username/password in the shared form at `/login`. There is no separate page or login mode selector. With Compose, recreate the container using `docker compose up -d app`; in production use `docker compose --env-file .env.prod.local -f docker-compose.prod.yml up -d app`. Login is enabled only when both values and the authentication secret are valid. The first successful login creates one dedicated DB `ADMIN` account, independent of school authentication, registration dates and approval. Master passwords are never forwarded to the school API. Login follows the same destination as ordinary accounts; open `/admin` for administration.
+Bootstrap creates a User with `loginId=__master__`, nickname `관리자`, and ADMIN role, preserving an existing master. Actual credentials remain in environment variables. Enter them in the shared `/login` form; a matching master ID never falls through to school authentication after a password failure.
 
-Choose an initial username that is not an existing nickname. Collisions reject login without promoting that account. Later changes to the login username preserve the same DB account and display nickname; edit the display nickname from the profile. Changing or removing either credential and restarting the app invalidates previous master sessions. The admin UI cannot delete or demote the master account. The password is never persisted in the DB, logs or browser session response. Keep real environment files out of Git.
+Restart the app to apply environment changes. Changing or removing either credential invalidates prior master sessions. The nickname remains editable, while deletion and demotion are blocked. Preserve the existing master User.id as part of the filesystem migration.
 
 ## Challenge packaging
 

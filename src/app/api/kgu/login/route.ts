@@ -1,9 +1,7 @@
 // Checked
 import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
-import { prisma } from '@/lib/prisma';
 import { INVALID_CREDENTIALS_ERROR, KguAuthenticationAdapter, loginCredentialsSchema, studentCredentialsSchema } from '@/lib/auth-adapters';
-import { admitSchoolIdentity, getRegistrationSettings, isBarunApproved, issueAdminLoginTicket, needsBarunCheck } from '@/lib/registration';
+import { admitSchoolIdentity, getRegistrationSettings, isBarunApproved, needsBarunCheck } from '@/lib/registration';
 import { registrationErrorResponse, registrationRequestGuard } from '@/lib/registration-http';
 import { isMasterUsername, verifyMasterCredentials } from '@/lib/master-account';
 
@@ -29,17 +27,6 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const adminAccount = await prisma.adminAccount.findUnique({
-      where: { loginId: parsed.data.loginId },
-      include: { user: { select: { id: true, username: true, role: true } } },
-    });
-    if (adminAccount) {
-      const matched = adminAccount.user.role === 'ADMIN' && await bcrypt.compare(parsed.data.password, adminAccount.passwordHash);
-      if (!matched) return invalidCredentials();
-      const ticket = await issueAdminLoginTicket(adminAccount.user.id, adminAccount.user.username);
-      return NextResponse.json({ next: 'login', ticket }, { headers: { 'Cache-Control': 'no-store' } });
-    }
-
     const studentParsed = studentCredentialsSchema.safeParse({ studentId: parsed.data.loginId, password: parsed.data.password });
     if (!studentParsed.success) return invalidCredentials();
 

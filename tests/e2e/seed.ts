@@ -1,15 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client';
+import { testDatabaseUrl } from '../database';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
-const parsed = new URL(url);
-if (parsed.hostname !== '127.0.0.1' || parsed.port !== '5433' || parsed.pathname !== '/kctf_test') {
-  throw new Error('E2E seed only runs against the isolated local kctf_test database on port 5433');
-}
-
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl }) });
 const longDeploymentError = 'Docker image build failed: the deployment archive contains an invalid multi-stage configuration and the final runtime image could not resolve the requested entrypoint. Review the complete build output before uploading a corrected archive.';
 
 try {
@@ -54,7 +50,7 @@ try {
       description: '# Workshop\n\nOpen the isolated service and inspect its response.\n\n'
         + Array.from({ length: 14 }, (_, index) => `## Check ${index + 1}\n\nFollow the response chain and compare each header before submitting the flag.`).join('\n\n'),
       connectionType: 'HTTP' as const, connectionUrl: null, flag: 'KCTF{e2e_instance}',
-      fileUrl: 'https://example.com/workshop.zip', attachmentName: 'workshop.zip',
+      fileUrl: 'https://example.com/workshop.zip',
       usesVm: true, instanceSlug: 'e2e-http', deploymentStatus: 'READY' as const,
       isVisible: true,
     },
@@ -97,18 +93,13 @@ try {
     },
   });
   const adminPasswordHash = await bcrypt.hash('e2e-password-123', 10);
-  const adminUser = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: 'e2e-admin@example.test' },
     create: {
       email: 'e2e-admin@example.test', username: 'e2e_admin',
       passwordHash: adminPasswordHash, role: 'ADMIN',
     },
     update: { role: 'ADMIN' },
-  });
-  await prisma.adminAccount.upsert({
-    where: { loginId: 'e2e_admin' },
-    create: { loginId: 'e2e_admin', passwordHash: adminPasswordHash, userId: adminUser.id },
-    update: { passwordHash: adminPasswordHash, userId: adminUser.id },
   });
   console.log('Seeded isolated E2E fixtures.');
 } finally {

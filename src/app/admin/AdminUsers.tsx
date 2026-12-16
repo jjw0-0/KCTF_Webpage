@@ -6,7 +6,7 @@ import { useConfirmDialog } from '@/components/ConfirmDialog';
 import SelectControl from '@/components/SelectControl';
 
 type Role = 'USER' | 'ADMIN' | 'GHOST';
-type User = { id: string; username: string; email: string | null; role: Role; teamMemberships: { team: { name: string } }[] };
+type User = { id: string; username: string; loginId: string | null; email: string | null; role: Role; teamMemberships: { team: { name: string } }[] };
 type Team = { id: string; name: string; members: { user: { id: string; username: string } }[] };
 
 const roleLabels: Record<Role, string> = { USER: 'Participant', ADMIN: 'Admin', GHOST: 'Ghost' };
@@ -72,14 +72,14 @@ export default function AdminUsers({ users, teams, currentAdminId }: { users: Us
                   ariaLabel={`${user.username} 역할`}
                   value={user.role}
                   options={roleOptions}
-                  disabled={pendingId === user.id || user.id === currentAdminId}
+                  disabled={pendingId === user.id || user.id === currentAdminId || user.loginId === '__master__'}
                   onChange={(role) => void changeRole(user, role)}
                 />
               </div>
               <button
                 type="button"
                 className="participant-delete"
-                disabled={pendingId === user.id || user.id === currentAdminId}
+                disabled={pendingId === user.id || user.id === currentAdminId || user.loginId === '__master__'}
                 onClick={() => void run(user.id, async () => {
                   if (await confirm({ title: '사용자 삭제', description: `${user.username} 계정과 풀이 기록을 삭제합니다.`, confirmLabel: '삭제', danger: true })) {
                     await request(`/api/admin/users?id=${encodeURIComponent(user.id)}`, 'DELETE');
