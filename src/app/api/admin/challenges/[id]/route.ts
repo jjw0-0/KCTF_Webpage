@@ -9,6 +9,8 @@ import { calculateChallengePoints } from '@/lib/challenge-scoring';
 import { getAdminChallenges } from '@/lib/challenges';
 import { deleteRemoteDeployment, destroyRemoteInstance } from '@/lib/instancer';
 import { prisma } from '@/lib/prisma';
+import { fileTransaction, withChallengeInput } from '@/lib/challenge-markdown';
+import { withDeploymentLock } from '@/lib/storage-db';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -27,10 +29,12 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: '페이지를 찾을 수 없습니다.' }, { status: 404 });
   }
 
+  return withChallengeInput(request, admin.id, async (input, saveMarkdown) => {
   const { id } = await params;
+  return withDeploymentLock(id, async () => {
   const [existing, parsed] = await Promise.all([
     prisma.challenge.findFirst({ where: { id, ctfId: (await getActiveCtfId()) }, select: { id: true, title: true, flag: true, dynamicFlag: true, usesVm: true, usesCompose: true, instancePort: true, connectionType: true, instanceSlug: true, _count: { select: { solves: { where: { user: { role: 'USER' } } } } } } }),
-    request.json().catch(() => null).then((body) => challengeInputSchema.safeParse(body)),
+    Promise.resolve(challengeInputSchema.safeParse(input)),
   ]);
   if (!existing) return NextResponse.json({ error: '문제를 찾을 수 없습니다.' }, { status: 404 });
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? '입력값을 확인해 주세요.' }, { status: 400 });
@@ -56,7 +60,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     await deleteRemoteDeployment(existing.instanceSlug);
   }
   try {
-    await prisma.$transaction(async (transaction) => {
+    await fileTransaction(async (transaction) => {
       const challenge = await transaction.challenge.update({
         where: { id },
         data: {
@@ -82,6 +86,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
         where: { challengeId: id },
         data: { points: calculateChallengePoints(challenge, existing._count.solves) },
       });
+      await saveMarkdown(transaction, id, data.description);
     });
   } catch (error) {
     if ((error as { code?: string }).code === 'P2002') {
@@ -120,6 +125,8 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   revalidatePath('/challenges');
   revalidatePath('/admin');
   return NextResponse.json({ challengeId: id, challenges: await getAdminChallenges() });
+  });
+  });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
@@ -138,6 +145,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   }
 
   const { id } = await params;
+  return withDeploymentLock(id, async () => {
   const challenge = await prisma.challenge.findFirst({
     where: { id, ctfId: (await getActiveCtfId()) },
     select: { id: true, title: true, instanceSlug: true },
@@ -153,10 +161,10 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: '실행 중인 Instance를 종료하지 못해 문제를 삭제하지 않았습니다.' }, { status: 502 });
   }
 
-  await prisma.$transaction([
-    prisma.challengeInstance.deleteMany({ where: { challengeId: id } }),
-    prisma.challenge.delete({ where: { id } }),
-  ]);
+  await fileTransaction(async (tx) => {
+    await tx.challengeInstance.deleteMany({ where: { challengeId: id } });
+    await tx.challenge.delete({ where: { id } });
+  });
 
   const actor = formatActor(admin);
   recordServerLog({
@@ -179,4 +187,5 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   revalidatePath('/challenges');
   revalidatePath('/admin');
   return NextResponse.json({ challenges: await getAdminChallenges() });
+  });
 }

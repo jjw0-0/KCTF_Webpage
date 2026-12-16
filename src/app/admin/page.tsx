@@ -15,6 +15,7 @@ import { getAdminChallenges } from '@/lib/challenges';
 import { getCtfSchedule } from '@/lib/ctf-schedule';
 import { getAdminUsers } from '@/lib/admin-users';
 import AdminDashboard from './AdminDashboard';
+import { uploadLimits } from '@/lib/uploads';
 import { getAdminRegistration } from '@/lib/admin-registration';
 
 export const dynamic = 'force-dynamic';
@@ -97,6 +98,7 @@ export default async function AdminPage() {
         initialUsers={users}
         initialRegistration={registration}
         currentAdminId={adminUser.id}
+        uploadLimits={uploadLimits}
       />
     </PageLayout>
   );
