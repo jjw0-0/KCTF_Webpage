@@ -1769,6 +1769,12 @@ a.archive-row:hover .archive-row-arrow { transform: translate(2px, -2px); color:
   &.challenge-opening::view-transition-image-pair(challenge-panel) { background: var(--panel); box-shadow: 0 24px 64px rgba(20, 26, 23, .22); }
 }
 
+/* Keep the original card size and transforms; allow complete rows on desktop. */
+@media (min-width: 681px) {
+  .challenge-group { content-visibility: visible; }
+  .challenge-stack { flex-wrap: wrap; justify-content: flex-start; align-content: flex-start; row-gap: 100px; column-gap: 20px; overflow: visible; }
+  .challenge-card-slot + .challenge-card-slot { margin-left: 0; }
+}
 .challenge-admin-form > .wide { min-width: 0; }
 .markdown-editor { min-width: 0; width: 100%; max-width: 100%; margin-top: 12px; }
 .markdown-editor-help { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
