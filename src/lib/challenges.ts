@@ -314,7 +314,9 @@ export const getLeaderboard = unstable_cache(
   { revalidate: 8, tags: ['scoreboard'] },
 );
 
-async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
+export const SCOREBOARD_HISTORY_LIMIT = 10;
+
+export async function fetchScoreHistory(userIds: string[]): Promise<ScoreHistoryEvent[]> {
   if (!userIds.length) return [];
   const ctfId = await getActiveCtfId();
   if (userIds[0]?.startsWith('team:')) {
