@@ -31,7 +31,7 @@
     "@napi-rs/blake-hash": "^1.4.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@uiw/react-md-editor": "^4.2.7",
+    "@uiw/react-md-editor": "^4.2.8",
     "bcryptjs": "^2.4.3",
     "busboy": "^1.6.0",
     "class-variance-authority": "^0.7.1",
